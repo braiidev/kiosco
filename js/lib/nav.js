@@ -17,6 +17,12 @@ export function pageFor(index, perPage) {
   return Math.floor(index / perPage);
 }
 
+export function cycleIndex(index, length, dir = 1) {
+  if (length <= 0) return -1;
+  if (index < 0) return dir < 0 ? length - 1 : 0;
+  return (index + dir + length) % length;
+}
+
 export function nextCell(rows, r, c, key) {
   const height = rows.length;
   if (!height) return { r: 0, c: 0 };

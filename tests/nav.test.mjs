@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { wrap, moveFocus, pageFor, nextCell } from "../js/lib/nav.js";
+import { wrap, moveFocus, pageFor, cycleIndex, nextCell } from "../js/lib/nav.js";
 
 test("wrap soporta negativos", () => {
   assert.equal(wrap(-1, 9), 8);
@@ -30,6 +30,15 @@ test("pageFor agrupa por página", () => {
   assert.equal(pageFor(7, 8), 0);
   assert.equal(pageFor(8, 8), 1);
   assert.equal(pageFor(17, 8), 2);
+});
+
+test("cycleIndex cicla y resuelve el foco perdido", () => {
+  assert.equal(cycleIndex(0, 3), 1);
+  assert.equal(cycleIndex(2, 3), 0);
+  assert.equal(cycleIndex(0, 3, -1), 2);
+  assert.equal(cycleIndex(-1, 3), 0);
+  assert.equal(cycleIndex(-1, 3, -1), 2);
+  assert.equal(cycleIndex(5, 0), -1);
 });
 
 test("nextCell navega una matriz irregular con clamp", () => {

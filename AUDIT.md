@@ -76,6 +76,41 @@ con la API del validador W3C:
   `type="search"` en el buscador.
 - No aplican (kiosk local, sin backend ni deploy público): SRI, CSP/HTTPS de servidor, SEO avanzado, i18n.
 
+## UX / interacción (ronda 2)
+
+Método: lectura completa de `js/app.js`, `js/lib/*` y `css/styles.css`, más verificación en navegador real
+con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
+
+### Jerarquía y foco
+1. El overlay no es un diálogo: `showOverlay` sólo reemplaza hijos; sin `role`/`aria-modal`, sin `inert`
+   al fondo y sin trampa de Tab → el foco se escapa al rail/topbar/buscador.
+2. Foco inicial inconsistente: Carpeta Apps y Notas no enfocan nada (sólo Clima y Ajustes).
+3. Flechas sin nivel: el handler global mueve el rail aunque el foco esté en el engranaje o el clima;
+   dentro de Ajustes no hay flechas → las tabs no responden ←/→ y ↑/↓ scrollea el panel debajo.
+4. Sin pila de overlays: Ajustes → Editor → Esc cierra todo; Picker → Esc reabre el editor a mano.
+5. `Enter` sólo abre si el foco está en `.tile`, pero las flechas mueven el rail siempre.
+6. Wrap en el rail (`moveFocus`) vs clamp en grids (`nextCell`): misma tecla, distinto comportamiento.
+
+### Ajustes
+7. Tabs sin `tablist`/`tab`/`tabpanel`, sin roving tabindex ni ←/→.
+8. `renderContent()` re-crea el tab entero en cada cambio: pierde foco, scroll y resultados de geocoding.
+9. Lista uniforme de filas sin jerarquía: sin títulos de sección ni descripciones; booleanos como
+   `<select Sí/No>`; sliders sin valor visible; colores sin nombre/preview; "Restablecer" mezclado.
+10. `:focus-visible` sólo en `.btn/.tab/.mini/.picker-item`; el resto depende del browser.
+
+### Picker
+11. Al llegar el catálogo, `renderGrid()` reemplaza el DOM: el foco cae al body si ya estabas navegando.
+    Sin estado "cargando".
+12. "Mostrar más" no se alcanza con flechas desde el grid.
+13. `Enter` en el filtro elige el primer match sin preview.
+14. `Esc` pierde el estado del editor (re-render).
+
+### Apps y buscador
+15. To-do sin edición de texto y tab-order 2N; Historial con filas `<div>` clickeables sin semántica;
+    Clima sin feedback de "actualizando"/error; sin botón × visible de cierre para mouse.
+16. `closeOverlay` vuelve siempre al rail, no al control que abrió el overlay.
+17. Buscador sin feedback si el template falla (`buildUrl` devuelve null en silencio).
+
 ## Resueltos (2026-12-19)
 
 - **A21**: URLs http(s) (1), race del clima (2), default de background (3), template inválido (4),
@@ -89,3 +124,6 @@ con la API del validador W3C:
   optimizaciones: rail sin re-render dentro de la misma página, reloj solo al cambiar el minuto y
   catálogo en fetch paralelo. Se descartó el search-por-query del catálogo: para un kiosco es peor
   (más requests, no filtra offline) que la colección cacheada.
+- **A26** (UX 1, 2, 4, 14, 16): pila de overlays con Esc por niveles, diálogo modal
+  (`role`/`aria-modal`/`aria-labelledby`), fondo `inert`, trampa de Tab con `cycleIndex`, foco inicial
+  por panel y restauración al disparador. Verificado en navegador real con Playwright (`npm run ux`).

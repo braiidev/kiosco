@@ -3,7 +3,7 @@ import { pageCount, pageSlice } from "./lib/pager.js";
 import { formatTime, formatDate } from "./lib/format.js";
 import { createStore } from "./lib/store.js";
 import { normalizeTodo, addTodo, toggleTodo, removeTodo, filterTodo } from "./lib/todo.js";
-import { moveFocus, pageFor, nextCell } from "./lib/nav.js";
+import { moveFocus, pageFor, nextCell, cycleIndex } from "./lib/nav.js";
 import { buildUrl, engineById, cycleEngine, normalizeEngines, addEngine, removeEngine, moveEngine, updateEngine, isValidTemplate } from "./lib/search.js";
 import {
   normalizeShortcuts, addShortcut, removeShortcut, moveShortcut, updateShortcut, isSafeUrl,
@@ -213,7 +213,7 @@ function openIconPicker(current, onPick) {
   wrap.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     e.stopPropagation();
-    openEditor();
+    closeOverlay();
   });
 
   wrap.append(filter, grid, count, more);
@@ -229,10 +229,75 @@ function openIconPicker(current, onPick) {
 
 /* ---------- overlay ---------- */
 
+const FOCUSABLE = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "[tabindex]:not([tabindex='-1'])",
+].join(", ");
+const overlayStack = [];
+let overlayRestore = null;
+let overlaySeq = 0;
+
+function focusables(root) {
+  return [...root.querySelectorAll(FOCUSABLE)].filter((n) => n.getClientRects().length > 0);
+}
+
+function focusInitial(root) {
+  const target = root.querySelector("[data-autofocus]") ?? focusables(root)[0] ?? root;
+  target.focus?.({ preventScroll: true });
+}
+
+function restoreFocus(target) {
+  if (target instanceof HTMLElement && target.isConnected && target !== document.body) {
+    target.focus({ preventScroll: true });
+  } else {
+    focusTile();
+  }
+}
+
+function setBackgroundInert(on) {
+  for (const node of document.querySelectorAll("#topbar, .searchrow, .railwrap, .hints")) {
+    node.inert = on;
+  }
+}
+
+function showOverlay(node, { replace = false } = {}) {
+  const current = overlay.firstElementChild;
+  if (!current) overlayRestore = document.activeElement;
+  else if (!replace) overlayStack.push({ node: current, restore: document.activeElement });
+
+  overlay.replaceChildren(node);
+  overlay.hidden = false;
+  setBackgroundInert(true);
+
+  const title = node.querySelector("h2");
+  if (title) {
+    if (!title.id) title.id = `overlay-title-${++overlaySeq}`;
+    node.setAttribute("aria-labelledby", title.id);
+  }
+  node.setAttribute("role", "dialog");
+  node.setAttribute("aria-modal", "true");
+  if (!node.hasAttribute("tabindex")) node.tabIndex = -1;
+  focusInitial(node);
+}
+
 function closeOverlay() {
+  if (overlay.hidden) return;
+  const prev = overlayStack.pop();
+  if (prev) {
+    overlay.replaceChildren(prev.node);
+    restoreFocus(prev.restore);
+    return;
+  }
   overlay.hidden = true;
   overlay.replaceChildren();
-  focusTile();
+  setBackgroundInert(false);
+  const target = overlayRestore;
+  overlayRestore = null;
+  restoreFocus(target);
 }
 
 function panel(title, body, hints = "Esc cerrar") {
@@ -242,10 +307,20 @@ function panel(title, body, hints = "Esc cerrar") {
   return box;
 }
 
-function showOverlay(node) {
-  overlay.replaceChildren(node);
-  overlay.hidden = false;
-}
+overlay.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab") return;
+  const top = overlay.firstElementChild;
+  if (!top) return;
+  const items = focusables(top);
+  if (!items.length) {
+    e.preventDefault();
+    top.focus();
+    return;
+  }
+  const next = cycleIndex(items.indexOf(document.activeElement), items.length, e.shiftKey ? -1 : 1);
+  e.preventDefault();
+  items[next].focus();
+});
 
 const panels = {
   notes() {
@@ -443,7 +518,8 @@ function openEditor() {
           shortcuts = updateShortcut(shortcuts, item.id, { icon: name });
           store.set("kiosco.shortcuts", shortcuts);
           render();
-          openEditor();
+          wrap.dispatchEvent(new Event("kiosco:refresh"));
+          closeOverlay();
         }));
       }
 
@@ -507,6 +583,7 @@ function openEditor() {
   });
 
   form.append(label, url, submit);
+  wrap.addEventListener("kiosco:refresh", renderList);
   renderList();
   wrap.append(list, el("p", "form-caption", "Añadir atajo"), form, reset);
   arrowNav(list);
@@ -589,6 +666,8 @@ const TABS = [
 
 function openSettings(tab = "appearance") {
   const box = el("section", "panel panel--xl");
+  box.dataset.view = "settings";
+  const replace = overlay.firstElementChild?.dataset.view === "settings";
   const tabs = el("div", "tabs");
   const content = el("div", "settings-content");
 
@@ -995,7 +1074,7 @@ function openSettings(tab = "appearance") {
     renderContent();
     tabs.querySelector(".tab.on")?.focus();
   });
-  showOverlay(box);
+  showOverlay(box, { replace });
   tabs.querySelector(".tab.on")?.focus();
 }
 
