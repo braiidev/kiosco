@@ -10,4 +10,8 @@ for id in topbar clock date weather gear engine search-input rail dots overlay; 
   grep -q "id=\"$id\"" index.html || { echo "MISSING #$id"; exit 1; }
 done
 
+for id in colors type space buttons fields panels icons; do
+  grep -q "id=\"$id\"" styleguide.html || { echo "MISSING styleguide #$id"; exit 1; }
+done
+
 echo "SMOKE PASS"

@@ -96,6 +96,7 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ✅ A14 | Pronóstico 12 h / 5 días | parseo hourly/daily, ventana y recorte | `node --test tests/weather.test.mjs && bash tests/smoke.sh` | PASS: 12/12 weather · SMOKE PASS |
 | ✅ A15 | Gramática de teclado | flechas en editores, Enter activa, Esc por niveles, tabs 1–5 | `node --test tests/nav.test.mjs && bash tests/smoke.sh` | PASS: 7/7 nav · SMOKE PASS |
 | ✅ A16 | Tokens de diseño | escala única y CSS migrado sin valores mágicos | `bash tests/style.sh && bash tests/smoke.sh` | PASS: STYLE PASS · SMOKE PASS |
+| ✅ A17 | Componentes + styleguide | .btn/.field/.panel unificados y muestrario | `bash tests/style.sh && bash tests/smoke.sh` | PASS: STYLE PASS · SMOKE PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
@@ -127,3 +128,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-14 — Clima: pronóstico de próximas 12 h y 5 días en el panel (configurable) — +1 átomo (A14) — aprobado: sí. Alertas derivadas y oficiales (SMN u otras) quedan anotadas para después.
 - OC-15 — Gramática de teclado normalizada: flechas en editores, Enter activa, Esc sube un nivel, dígitos 1–5 para tabs, foco restaurado y hints por overlay — +1 átomo (A15) — aprobado: sí.
 - OC-16 — Sistema de diseño: tokens (color, tipografía, espacio, radio, icono) + migración del CSS + pulido (focus ring único, transiciones) y verificación `tests/style.sh` — +1 átomo (A16) — aprobado: sí.
+- OC-17 — Componentes unificados (`.btn` con variantes, `.field`, `.panel` con tamaños) + `styleguide.html` como muestrario vivo — +1 átomo (A17) — aprobado: sí.

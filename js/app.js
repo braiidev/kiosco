@@ -82,7 +82,7 @@ function iconNode(item) {
 }
 
 function inlineEdit(node, value, onSave) {
-  const input = el("input", "todo-input inline");
+  const input = el("input", "field field--inline");
   input.value = value ?? "";
   node.replaceWith(input);
   input.focus();
@@ -135,7 +135,7 @@ async function loadCatalog() {
 
 function openIconPicker(current, onPick) {
   const wrap = el("div", "picker");
-  const filter = el("input", "todo-input");
+  const filter = el("input", "field");
   filter.placeholder = "Filtrar iconos…";
   const grid = el("div", "picker-grid");
   let names = KNOWN_ICONS;
@@ -219,7 +219,7 @@ function showOverlay(node) {
 
 const panels = {
   notes() {
-    const area = el("textarea", "notes-area");
+    const area = el("textarea", "field notes-area");
     area.placeholder = "Escribí acá…";
     area.value = store.get("kiosco.notes", "");
     area.addEventListener("input", () => store.set("kiosco.notes", area.value));
@@ -228,7 +228,7 @@ const panels = {
   todo() {
     const wrap = el("div", "todo-app");
     const filters = el("div", "todo-filters");
-    const input = el("input", "todo-input");
+    const input = el("input", "field");
     input.placeholder = "Nueva tarea…";
     const list = el("ul", "todo-list");
 
@@ -263,7 +263,7 @@ const panels = {
     }
 
     for (const [id, label] of [["all", "Todas"], ["pending", "Pendientes"], ["done", "Hechas"]]) {
-      const chip = el("button", "chip" + (id === filter ? " on" : ""), label);
+      const chip = el("button", "btn btn--chip" + (id === filter ? " on" : ""), label);
       chip.type = "button";
       chip.dataset.filter = id;
       chip.addEventListener("click", () => {
@@ -293,7 +293,7 @@ const panels = {
     const age = el("p", "weather-age");
     const hoursRow = el("div", "weather-hours");
     const daysList = el("div", "weather-days");
-    const refresh = el("button", "chip", "Refrescar");
+    const refresh = el("button", "btn btn--chip", "Refrescar");
     refresh.type = "button";
     refresh.dataset.autofocus = "";
 
@@ -380,10 +380,10 @@ function openEditor() {
   const wrap = el("div", "editor");
   const list = el("div", "editor-list");
   const form = el("form", "editor-form");
-  const label = el("input", "todo-input");
-  const url = el("input", "todo-input");
-  const submit = el("button", "chip on", "Añadir");
-  const reset = el("button", "chip", "Restablecer");
+  const label = el("input", "field");
+  const url = el("input", "field");
+  const submit = el("button", "btn btn--chip on", "Añadir");
+  const reset = el("button", "btn btn--chip", "Restablecer");
 
   label.placeholder = "Nombre";
   url.placeholder = "https://…";
@@ -404,7 +404,7 @@ function openEditor() {
       const isPinned = pinned.includes(item.id);
       const row = el("div", "editor-row nav-row" + (isPinned ? " pinned" : ""));
 
-      const iconBtn = el("button", "editor-icon nav-item");
+      const iconBtn = el("button", "btn btn--icon nav-item");
       iconBtn.type = "button";
       iconBtn.append(iconNode(item));
       if (!isPinned) {
@@ -440,9 +440,9 @@ function openEditor() {
       if (isPinned) {
         row.append(el("span", "editor-pin", "fijo"));
       } else {
-        const up = el("button", "mini-btn nav-item", "←");
-        const down = el("button", "mini-btn nav-item", "→");
-        const del = el("button", "mini-btn nav-item danger", "×");
+        const up = el("button", "btn btn--ghost nav-item", "←");
+        const down = el("button", "btn btn--ghost nav-item", "→");
+        const del = el("button", "btn btn--ghost btn--danger nav-item", "×");
         for (const b of [up, down, del]) b.type = "button";
         up.addEventListener("click", () => { shortcuts = moveShortcut(shortcuts, item.id, -1, pinned); saveShortcuts(); });
         down.addEventListener("click", () => { shortcuts = moveShortcut(shortcuts, item.id, 1, pinned); saveShortcuts(); });
@@ -482,7 +482,7 @@ function openEditor() {
   arrowNav(list);
 
   const box = panel("Editar accesos", wrap, "← → ↑ ↓ mover · Enter editar · Esc volver");
-  box.classList.add("wide");
+  box.classList.add("panel--lg");
   showOverlay(box);
   list.querySelector(".nav-item")?.focus();
 }
@@ -529,7 +529,7 @@ function rangeControl(min, max, step, value, onInput) {
 }
 
 function numberSelect(from, to, value, onChange) {
-  const sel = el("select", "todo-input slim");
+  const sel = el("select", "field field--slim");
   for (let n = from; n <= to; n++) {
     const opt = document.createElement("option");
     opt.value = String(n);
@@ -550,7 +550,7 @@ const TABS = [
 ];
 
 function openSettings(tab = "appearance") {
-  const box = el("section", "panel wide");
+  const box = el("section", "panel panel--xl");
   const tabs = el("div", "tabs");
   const content = el("div", "settings-content");
 
@@ -586,7 +586,7 @@ function openSettings(tab = "appearance") {
         })),
       );
 
-      const reset = el("button", "chip danger", "Restablecer ajustes");
+      const reset = el("button", "btn btn--chip btn--danger", "Restablecer ajustes");
       reset.type = "button";
       reset.addEventListener("click", () => {
         store.remove("kiosco.settings");
@@ -603,8 +603,8 @@ function openSettings(tab = "appearance") {
 
     shortcuts() {
       const wrap = el("div", "settings-actions");
-      const edit = el("button", "chip on", "Editar accesos");
-      const reset = el("button", "chip", "Restablecer accesos");
+      const edit = el("button", "btn btn--chip on", "Editar accesos");
+      const reset = el("button", "btn btn--chip", "Restablecer accesos");
       edit.type = reset.type = "button";
       edit.addEventListener("click", () => openEditor());
       reset.addEventListener("click", () => {
@@ -620,7 +620,7 @@ function openSettings(tab = "appearance") {
 
     search() {
       const wrap = el("div", "settings-rows");
-      const sel = el("select", "todo-input slim");
+      const sel = el("select", "field field--slim");
       sel.addEventListener("change", () => {
         engineSelect.value = sel.value;
         store.set("kiosco.engine", sel.value);
@@ -650,9 +650,9 @@ function openSettings(tab = "appearance") {
             saveEngines();
           }));
 
-          const up = el("button", "mini-btn nav-item", "←");
-          const down = el("button", "mini-btn nav-item", "→");
-          const del = el("button", "mini-btn nav-item danger", "×");
+          const up = el("button", "btn btn--ghost nav-item", "←");
+          const down = el("button", "btn btn--ghost nav-item", "→");
+          const del = el("button", "btn btn--ghost btn--danger nav-item", "×");
           for (const b of [up, down, del]) b.type = "button";
           del.disabled = engines.length <= 1;
           up.addEventListener("click", () => { engines = moveEngine(engines, eng.id, -1); saveEngines(); renderEngines(); });
@@ -674,11 +674,11 @@ function openSettings(tab = "appearance") {
       };
 
       const form = el("form", "editor-form");
-      const label = el("input", "todo-input");
+      const label = el("input", "field");
       label.placeholder = "Nombre";
-      const tpl = el("input", "todo-input");
+      const tpl = el("input", "field");
       tpl.placeholder = "https://…/search?q={q}";
-      const add = el("button", "chip on", "Añadir");
+      const add = el("button", "btn btn--chip on", "Añadir");
       add.type = "submit";
       form.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -692,7 +692,7 @@ function openSettings(tab = "appearance") {
       });
       form.append(label, tpl, add);
 
-      const reset = el("button", "chip", "Restablecer motores");
+      const reset = el("button", "btn btn--chip", "Restablecer motores");
       reset.type = "button";
       reset.addEventListener("click", () => {
         store.remove("kiosco.searchEngines");
@@ -710,7 +710,7 @@ function openSettings(tab = "appearance") {
     weather() {
       const wrap = el("div", "settings-rows");
 
-      const ttl = el("select", "todo-input slim");
+      const ttl = el("select", "field field--slim");
       for (const [min, text] of [[10, "10 min"], [15, "15 min"], [30, "30 min"], [60, "1 h"], [120, "2 h"], [1440, "1 día"]]) {
         const opt = document.createElement("option");
         opt.value = String(min);
@@ -725,7 +725,7 @@ function openSettings(tab = "appearance") {
       });
       wrap.append(settingRow("Refresco automático", ttl));
 
-      const age = el("select", "todo-input slim");
+      const age = el("select", "field field--slim");
       for (const [value, text] of [["1", "Sí"], ["0", "No"]]) {
         const opt = document.createElement("option");
         opt.value = value;
@@ -739,7 +739,7 @@ function openSettings(tab = "appearance") {
       });
       wrap.append(settingRow("Mostrar edad del dato", age));
 
-      const unit = el("select", "todo-input slim");
+      const unit = el("select", "field field--slim");
       for (const [value, text] of [["c", "°C"], ["f", "°F"]]) {
         const opt = document.createElement("option");
         opt.value = value;
@@ -754,9 +754,9 @@ function openSettings(tab = "appearance") {
       });
       wrap.append(settingRow("Unidad", unit));
 
-      const cityInput = el("input", "todo-input slim");
+      const cityInput = el("input", "field field--slim");
       cityInput.placeholder = "Buenos Aires";
-      const cityBtn = el("button", "chip", "Buscar");
+      const cityBtn = el("button", "btn btn--chip", "Buscar");
       cityBtn.type = "button";
       const cityRow = el("div", "settings-row");
       const cityControls = el("span", "inline-controls");
@@ -776,7 +776,7 @@ function openSettings(tab = "appearance") {
             return;
           }
           geoResults.replaceChildren(...places.map((place) => {
-            const btn = el("button", "chip", [place.city, place.admin1, place.country].filter(Boolean).join(", "));
+            const btn = el("button", "btn btn--chip", [place.city, place.admin1, place.country].filter(Boolean).join(", "));
             btn.type = "button";
             btn.addEventListener("click", () => {
               settings.location = applyLocation(settings.location, place);
@@ -799,7 +799,7 @@ function openSettings(tab = "appearance") {
       });
       wrap.append(cityRow, geoResults);
 
-      const ip = el("select", "todo-input slim");
+      const ip = el("select", "field field--slim");
       for (const [value, text] of [["0", "No"], ["1", "Sí"]]) {
         const opt = document.createElement("option");
         opt.value = value;
@@ -822,7 +822,7 @@ function openSettings(tab = "appearance") {
       );
       wrap.append(info);
 
-      const reset = el("button", "chip danger", "Restablecer clima");
+      const reset = el("button", "btn btn--chip btn--danger", "Restablecer clima");
       reset.type = "button";
       reset.addEventListener("click", () => {
         settings.weather = { ...config.weather };

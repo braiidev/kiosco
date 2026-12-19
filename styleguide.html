@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiosco UI · Styleguide</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    body { overflow: auto; display: block; height: auto; padding: var(--space-9) var(--space-11); }
+    .guide { max-width: 92vw; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-9); }
+    .guide h1 { font-size: var(--text-2xl); font-weight: 700; letter-spacing: .02em; }
+    .guide h1 small { font-size: var(--text-sm); color: var(--color-muted); font-weight: 400; margin-left: var(--space-3); }
+    .guide section h2 {
+      font-size: var(--text-md); text-transform: uppercase; letter-spacing: .12em;
+      color: var(--color-muted); margin-bottom: var(--space-4);
+    }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+    .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-4); }
+    .swatch { font-size: var(--text-xs); color: var(--color-muted); }
+    .swatch i {
+      display: block; height: var(--space-10); border-radius: var(--radius-md);
+      border: 1px solid var(--color-line-soft); margin-bottom: var(--space-2);
+    }
+    .swatch b { color: var(--color-soft); font-weight: 600; }
+    .type-sample { display: flex; align-items: baseline; gap: var(--space-4); }
+    .type-sample code { font-size: var(--text-xs); color: var(--color-muted); min-width: 8vw; }
+    .bar { height: var(--space-2); background: var(--color-tertiary); border-radius: var(--radius-xs); }
+    .guide .panel { width: auto; }
+    .guide .icon { color: var(--color-icon); }
+  </style>
+</head>
+<body>
+  <div class="guide">
+    <h1>Kiosco UI <small>styleguide · tokens y componentes</small></h1>
+
+    <section id="colors">
+      <h2>Colores</h2>
+      <div class="swatches">
+        <div class="swatch"><i style="background:#00f0ff"></i><b>Primario</b><br>#00f0ff · foco / acción</div>
+        <div class="swatch"><i style="background:#ff2ea6"></i><b>Secundario</b><br>#ff2ea6 · énfasis</div>
+        <div class="swatch"><i style="background:#a06bff"></i><b>Terciario</b><br>#a06bff · decoración</div>
+        <div class="swatch"><i style="background:#ff3b5c"></i><b>Peligro</b><br>#ff3b5c · borrar</div>
+        <div class="swatch"><i style="background:#3dffa8"></i><b>Éxito</b><br>#3dffa8 · ok</div>
+        <div class="swatch"><i style="background:#ffb020"></i><b>Alerta</b><br>#ffb020 · aviso</div>
+        <div class="swatch"><i style="background:#06050c"></i><b>Fondo</b><br>#06050c</div>
+        <div class="swatch"><i style="background:#120d24"></i><b>Superficie 1</b><br>#120d24</div>
+        <div class="swatch"><i style="background:#0a0716"></i><b>Superficie 2</b><br>#0a0716</div>
+        <div class="swatch"><i style="background:#342a5c"></i><b>Línea</b><br>#342a5c</div>
+        <div class="swatch"><i style="background:#eef0ff"></i><b>Texto</b><br>#eef0ff</div>
+        <div class="swatch"><i style="background:#8d87b8"></i><b>Muted</b><br>#8d87b8</div>
+      </div>
+    </section>
+
+    <section id="type">
+      <h2>Tipografía</h2>
+      <div class="type-sample"><code>--text-3xl</code><span style="font-size: var(--text-3xl); font-weight: 700;">24°</span></div>
+      <div class="type-sample"><code>--text-clock</code><span style="font-size: var(--text-clock); font-weight: 700;">21:47</span></div>
+      <div class="type-sample"><code>--text-xl</code><span style="font-size: var(--text-xl);">Clima · 24°</span></div>
+      <div class="type-sample"><code>--text-lg</code><span style="font-size: var(--text-lg);">Título de panel</span></div>
+      <div class="type-sample"><code>--text-md</code><span style="font-size: var(--text-md);">Texto de filas y settings</span></div>
+      <div class="type-sample"><code>--text-base</code><span style="font-size: var(--text-base);">Inputs y párrafos</span></div>
+      <div class="type-sample"><code>--text-sm</code><span style="font-size: var(--text-sm);">Botones y labels</span></div>
+      <div class="type-sample"><code>--text-xs</code><span style="font-size: var(--text-xs);">Hints y metadatos</span></div>
+    </section>
+
+    <section id="space">
+      <h2>Espacio y radios</h2>
+      <div class="row">
+        <span class="bar" style="width: var(--space-1)"></span>
+        <span class="bar" style="width: var(--space-2)"></span>
+        <span class="bar" style="width: var(--space-3)"></span>
+        <span class="bar" style="width: var(--space-4)"></span>
+        <span class="bar" style="width: var(--space-5)"></span>
+        <span class="bar" style="width: var(--space-6)"></span>
+        <span class="bar" style="width: var(--space-7)"></span>
+        <span class="bar" style="width: var(--space-8)"></span>
+      </div>
+      <div class="row" style="margin-top: var(--space-4);">
+        <span class="bar" style="width: var(--space-10); height: var(--space-10); border-radius: var(--radius-xs);"></span>
+        <span class="bar" style="width: var(--space-10); height: var(--space-10); border-radius: var(--radius-sm);"></span>
+        <span class="bar" style="width: var(--space-10); height: var(--space-10); border-radius: var(--radius-md);"></span>
+        <span class="bar" style="width: var(--space-10); height: var(--space-10); border-radius: var(--radius-lg);"></span>
+        <span class="bar" style="width: var(--space-10); height: var(--space-10); border-radius: var(--radius-xl);"></span>
+        <span class="bar" style="width: var(--space-10); height: var(--space-10); border-radius: var(--radius-pill);"></span>
+      </div>
+    </section>
+
+    <section id="buttons">
+      <h2>Botones</h2>
+      <div class="row">
+        <button class="btn btn--chip" type="button">Chip</button>
+        <button class="btn btn--chip on" type="button">Chip activo</button>
+        <button class="btn btn--ghost" type="button">←</button>
+        <button class="btn btn--ghost" type="button">→</button>
+        <button class="btn btn--icon" type="button">＋</button>
+        <button class="btn btn--danger" type="button">Borrar</button>
+        <button class="btn btn--primary" type="button">Primario</button>
+      </div>
+    </section>
+
+    <section id="fields">
+      <h2>Campos</h2>
+      <div class="row" style="align-items: stretch;">
+        <input class="field" placeholder="Input base">
+        <select class="field field--slim"><option>Select slim</option></select>
+        <input class="field field--inline" value="inline">
+        <textarea class="field notes-area" style="height: 8vw; width: 30vw;" placeholder="Textarea"></textarea>
+      </div>
+    </section>
+
+    <section id="panels">
+      <h2>Paneles</h2>
+      <div class="row" style="align-items: flex-start;">
+        <div class="panel panel--sm">
+          <h2>Panel sm</h2>
+          <div class="editor-row">
+            <span class="icon" style="--icon-url: url(https://api.iconify.design/lucide/notebook-pen.svg)"></span>
+            <button class="editor-name" type="button">Notas</button>
+            <button class="btn btn--ghost" type="button">←</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Panel md</h2>
+          <p style="font-size: var(--text-md); color: var(--color-soft);">Ancho por defecto (38vw).</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="icons">
+      <h2>Iconos (Iconify)</h2>
+      <div class="row" style="font-size: var(--icon-2xl);">
+        <span class="icon" style="--icon-url: url(https://api.iconify.design/lucide/sun.svg)"></span>
+        <span class="icon" style="--icon-url: url(https://api.iconify.design/lucide/cloud-rain.svg)"></span>
+        <span class="icon" style="--icon-url: url(https://api.iconify.design/lucide/notebook-pen.svg)"></span>
+        <span class="icon" style="--icon-url: url(https://api.iconify.design/lucide/list-checks.svg)"></span>
+        <span class="icon" style="--icon-url: url(https://api.iconify.design/lucide/layout-grid.svg)"></span>
+        <span class="icon" style="--icon-url: url(https://api.iconify.design/lucide/plus.svg)"></span>
+        <span class="icon" style="--icon-url: url(https://api.iconify.design/simple-icons/youtube.svg)"></span>
+        <span class="icon" style="--icon-url: url(https://api.iconify.design/simple-icons/google.svg)"></span>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
