@@ -29,6 +29,7 @@ export const config = {
   defaultEngine: "google",
 
   layout: { columns: 4, rows: 2 },
+  pinned: ["apps", "add"],
 
   theme: {
     accent: "#00f0ff",

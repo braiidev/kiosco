@@ -184,3 +184,29 @@ kbd {
 .todo-text { flex: 1; }
 .todo-del { background: none; border: 0; color: var(--muted); font-size: 1.2vw; cursor: pointer; font-family: inherit; }
 .todo-del:hover { color: var(--accent2); }
+
+/* editor de accesos */
+.panel.wide { width: 52vw; }
+.editor { display: flex; flex-direction: column; gap: 1vw; }
+.editor-list { display: flex; flex-direction: column; gap: .45vw; max-height: 22vw; overflow-y: auto; }
+.editor-row {
+  display: flex; align-items: center; gap: .7vw; font-size: .9vw;
+  background: #0a0d11; border: 1px solid var(--line-soft); border-radius: .5vw; padding: .45vw .7vw;
+}
+.editor-row .icon, .editor-row .favicon {
+  width: 1.6vw; height: 1.6vw; font-size: 1.1vw; display: grid; place-items: center;
+}
+.editor-name { min-width: 9vw; color: var(--text); }
+.editor-url {
+  flex: 1; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.editor-row.pinned { opacity: .7; }
+.editor-pin { color: var(--muted); font-size: .75vw; }
+.mini-btn {
+  background: transparent; border: 1px solid var(--line-soft); color: var(--muted);
+  border-radius: .35vw; padding: .15vw .45vw; font-family: inherit; font-size: .85vw; cursor: pointer;
+}
+.mini-btn:hover { color: var(--accent); border-color: var(--accent); }
+.mini-btn.danger:hover { color: var(--accent2); border-color: var(--accent2); }
+.editor-form { display: flex; gap: .5vw; }
+.editor-form .todo-input { flex: 1; padding: .5vw .7vw; font-size: .9vw; }

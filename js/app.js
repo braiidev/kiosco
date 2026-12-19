@@ -4,6 +4,9 @@ import { formatTime, formatDate } from "./lib/format.js";
 import { createStore } from "./lib/store.js";
 import { normalizeTodo, addTodo, toggleTodo, removeTodo, filterTodo } from "./lib/todo.js";
 import { moveFocus, pageFor } from "./lib/nav.js";
+import {
+  normalizeShortcuts, addShortcut, removeShortcut, moveShortcut, updateShortcut,
+} from "./lib/shortcuts.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
@@ -11,7 +14,9 @@ const overlay = document.querySelector("#overlay");
 const clock = document.querySelector("#clock");
 const dateEl = document.querySelector("#date");
 const perPage = config.layout.columns * config.layout.rows;
+const pinned = config.pinned ?? [];
 const store = createStore();
+let shortcuts = normalizeShortcuts(store.get("kiosco.shortcuts")) ?? config.shortcuts;
 let page = 0;
 let focus = 0;
 
@@ -165,13 +170,119 @@ function openFolder(folder) {
   showOverlay(panel(folder.label, grid));
 }
 
+function openEditor() {
+  const wrap = el("div", "editor");
+  const list = el("div", "editor-list");
+  const form = el("form", "editor-form");
+  const label = el("input", "todo-input");
+  const url = el("input", "todo-input");
+  const submit = el("button", "chip on", "Agregar");
+  const reset = el("button", "chip", "Restablecer");
+  let editingId = null;
+
+  label.placeholder = "Nombre";
+  url.placeholder = "https://…";
+  submit.type = "submit";
+  reset.type = "button";
+
+  function saveShortcuts() {
+    store.set("kiosco.shortcuts", shortcuts);
+    focus = Math.min(focus, Math.max(0, shortcuts.length - 1));
+    page = pageFor(focus, perPage);
+    render();
+    renderList();
+  }
+
+  function startEdit(item) {
+    editingId = item.id;
+    label.value = item.label;
+    url.value = item.url ?? "";
+    submit.textContent = "Guardar";
+    label.focus();
+  }
+
+  function cancelEdit() {
+    editingId = null;
+    label.value = "";
+    url.value = "";
+    submit.textContent = "Agregar";
+  }
+
+  function renderList() {
+    const frag = document.createDocumentFragment();
+    for (const item of shortcuts) {
+      const isPinned = pinned.includes(item.id);
+      const row = el("div", "editor-row" + (isPinned ? " pinned" : ""));
+      row.append(
+        iconNode(item),
+        el("span", "editor-name", item.label),
+        el("span", "editor-url", item.url ?? item.type),
+      );
+
+      if (isPinned) {
+        row.append(el("span", "editor-pin", "fijo"));
+      } else {
+        const up = el("button", "mini-btn", "←");
+        const down = el("button", "mini-btn", "→");
+        const edit = el("button", "mini-btn", "✎");
+        const del = el("button", "mini-btn danger", "×");
+        for (const b of [up, down, edit, del]) b.type = "button";
+        up.addEventListener("click", () => { shortcuts = moveShortcut(shortcuts, item.id, -1, pinned); saveShortcuts(); });
+        down.addEventListener("click", () => { shortcuts = moveShortcut(shortcuts, item.id, 1, pinned); saveShortcuts(); });
+        edit.addEventListener("click", () => startEdit(item));
+        del.addEventListener("click", () => { shortcuts = removeShortcut(shortcuts, item.id, pinned); saveShortcuts(); });
+        row.append(up, down, edit, del);
+      }
+      frag.append(row);
+    }
+    list.replaceChildren(frag);
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = label.value.trim();
+    if (!name) return;
+    const target = url.value.trim();
+
+    if (editingId) {
+      const patch = { label: name };
+      if (target) patch.url = target;
+      shortcuts = updateShortcut(shortcuts, editingId, patch);
+      cancelEdit();
+    } else {
+      if (!target) return;
+      shortcuts = addShortcut(shortcuts, {
+        id: "s-" + Date.now(), label: name, icon: "↗", type: "url", url: target,
+      }, pinned);
+    }
+    saveShortcuts();
+  });
+
+  reset.addEventListener("click", () => {
+    store.remove("kiosco.shortcuts");
+    shortcuts = config.shortcuts;
+    cancelEdit();
+    saveShortcuts();
+  });
+
+  form.append(label, url, submit, reset);
+  renderList();
+  wrap.append(list, form);
+
+  const box = panel("Editar accesos", wrap);
+  box.classList.add("wide");
+  showOverlay(box);
+}
+
 function openItem(item) {
   if (item.type === "url") {
-    window.location.href = item.url;
+    if (item.url) window.location.href = item.url;
   } else if (item.type === "folder") {
     openFolder(item);
   } else if (item.type === "panel") {
     openPanel(item);
+  } else if (item.type === "action" && item.action === "add") {
+    openEditor();
   }
 }
 
@@ -191,17 +302,22 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
+  if (e.key === "e" || e.key === "E") {
+    openEditor();
+    return;
+  }
+
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
     if (e.target.matches("input, textarea")) return;
     e.preventDefault();
-    focus = moveFocus(focus, config.shortcuts.length, e.key, config.layout.columns);
+    focus = moveFocus(focus, shortcuts.length, e.key, config.layout.columns);
     page = pageFor(focus, perPage);
     render();
     return;
   }
 
   if (e.key === "Enter" && document.activeElement?.classList.contains("tile")) {
-    openItem(config.shortcuts[focus]);
+    openItem(shortcuts[focus]);
   }
 });
 
@@ -230,12 +346,12 @@ function focusTile() {
   for (const tile of rail.children) tile.classList.remove("focused");
   if (!target) return;
   target.classList.add("focused");
-  target.focus({ preventScroll: true });
+  if (overlay.hidden) target.focus({ preventScroll: true });
 }
 
 function render() {
-  const pages = pageCount(config.shortcuts.length, perPage);
-  rail.replaceChildren(...pageSlice(config.shortcuts, page, perPage).map(renderTile));
+  const pages = pageCount(shortcuts.length, perPage);
+  rail.replaceChildren(...pageSlice(shortcuts, page, perPage).map(renderTile));
   renderDots(pages);
   focusTile();
 }
