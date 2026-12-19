@@ -216,3 +216,31 @@ kbd {
 .mini-btn.danger:hover { color: var(--accent2); border-color: var(--accent2); }
 .editor-form { display: flex; gap: .5vw; }
 .editor-form .todo-input { flex: 1; padding: .5vw .7vw; font-size: .9vw; }
+
+/* ajustes */
+.tabs { display: flex; gap: .4vw; border-bottom: 1px solid var(--line-soft); margin: .9vw 0 1.1vw; }
+.tab {
+  font-family: inherit; font-size: calc(.9vw * var(--font-scale)); padding: .5vw 1vw;
+  color: var(--muted); background: transparent; border: 0; border-bottom: .15vw solid transparent;
+  border-radius: .5vw .5vw 0 0; cursor: pointer;
+}
+.tab.on { color: var(--accent); background: rgba(0, 240, 255, .08); border-bottom-color: var(--accent); }
+.settings-rows { display: grid; gap: .7vw; }
+.settings-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 1vw;
+  font-size: calc(.9vw * var(--font-scale)); color: #c9c4ea;
+  background: rgba(255, 255, 255, .02); border: 1px solid var(--line-soft);
+  border-radius: .6vw; padding: .7vw .9vw;
+}
+.settings-actions { display: flex; gap: .5vw; }
+.color-input {
+  width: 3vw; height: 1.5vw; border: 1px solid var(--line);
+  border-radius: .3vw; background: transparent; padding: 0; cursor: pointer;
+}
+.range-input { width: 14vw; accent-color: var(--accent); }
+.todo-input.slim { width: auto; padding: .3vw .6vw; font-size: .9vw; }
+.engine-template {
+  color: var(--muted); font-size: .8em; max-width: 28vw;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.chip.danger { color: var(--accent2); border-color: rgba(255, 46, 166, .45); }

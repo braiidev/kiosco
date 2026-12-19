@@ -8,6 +8,7 @@ import { buildUrl, engineById } from "./lib/search.js";
 import {
   normalizeShortcuts, addShortcut, removeShortcut, moveShortcut, updateShortcut,
 } from "./lib/shortcuts.js";
+import { mergeSettings, cssVars } from "./lib/settings.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
@@ -16,10 +17,15 @@ const clock = document.querySelector("#clock");
 const dateEl = document.querySelector("#date");
 const engineSelect = document.querySelector("#engine");
 const searchInput = document.querySelector("#search-input");
-const perPage = config.layout.columns * config.layout.rows;
+const gear = document.querySelector("#gear");
 const pinned = config.pinned ?? [];
 const store = createStore();
 let shortcuts = normalizeShortcuts(store.get("kiosco.shortcuts")) ?? config.shortcuts;
+let settings = mergeSettings(
+  { theme: config.theme, layout: config.layout },
+  store.get("kiosco.settings", {}),
+);
+let perPage = settings.layout.columns * settings.layout.rows;
 let page = 0;
 let focus = 0;
 
@@ -277,6 +283,183 @@ function openEditor() {
   showOverlay(box);
 }
 
+/* ---------- ajustes ---------- */
+
+function applySettings() {
+  const root = document.documentElement;
+  for (const [cssVar, value] of Object.entries(cssVars(settings.theme))) {
+    root.style.setProperty(cssVar, value);
+  }
+  perPage = settings.layout.columns * settings.layout.rows;
+  page = pageFor(focus, perPage);
+  rail.style.gridTemplateColumns = `repeat(${settings.layout.columns}, 1fr)`;
+  rail.style.gridTemplateRows = `repeat(${settings.layout.rows}, 1fr)`;
+}
+
+function saveSettings() {
+  store.set("kiosco.settings", { theme: settings.theme, layout: settings.layout });
+  applySettings();
+  render();
+}
+
+function settingRow(label, control) {
+  const row = el("div", "settings-row");
+  row.append(el("span", null, label), control);
+  return row;
+}
+
+function rangeControl(min, max, step, value, onInput) {
+  const input = el("input", "range-input");
+  input.type = "range";
+  input.min = String(min);
+  input.max = String(max);
+  input.step = String(step);
+  input.value = String(value);
+  input.addEventListener("input", () => onInput(Number(input.value)));
+  return input;
+}
+
+function numberSelect(from, to, value, onChange) {
+  const sel = el("select", "todo-input slim");
+  for (let n = from; n <= to; n++) {
+    const opt = document.createElement("option");
+    opt.value = String(n);
+    opt.textContent = String(n);
+    sel.append(opt);
+  }
+  sel.value = String(value);
+  sel.addEventListener("change", () => onChange(Number(sel.value)));
+  return sel;
+}
+
+const TABS = [
+  ["appearance", "Apariencia"],
+  ["shortcuts", "Accesos"],
+  ["search", "Búsqueda"],
+  ["widgets", "Widgets"],
+];
+
+function openSettings(tab = "appearance") {
+  const box = el("section", "panel wide");
+  const tabs = el("div", "tabs");
+  const content = el("div", "settings-content");
+
+  const builders = {
+    appearance() {
+      const wrap = el("div", "settings-rows");
+
+      const accent = el("input", "color-input");
+      accent.type = "color";
+      accent.value = settings.theme.accent;
+      accent.addEventListener("input", () => {
+        settings.theme.accent = accent.value;
+        saveSettings();
+      });
+
+      wrap.append(
+        settingRow("Acento", accent),
+        settingRow("Escala tipográfica", rangeControl(0.8, 1.4, 0.05, settings.theme.fontScale, (v) => {
+          settings.theme.fontScale = v;
+          saveSettings();
+        })),
+        settingRow("Transparencia de overlays", rangeControl(0.3, 1, 0.05, settings.theme.overlayOpacity, (v) => {
+          settings.theme.overlayOpacity = v;
+          saveSettings();
+        })),
+        settingRow("Columnas", numberSelect(2, 6, settings.layout.columns, (v) => {
+          settings.layout.columns = v;
+          saveSettings();
+        })),
+        settingRow("Filas", numberSelect(1, 3, settings.layout.rows, (v) => {
+          settings.layout.rows = v;
+          saveSettings();
+        })),
+      );
+
+      const reset = el("button", "chip danger", "Restablecer ajustes");
+      reset.type = "button";
+      reset.addEventListener("click", () => {
+        store.remove("kiosco.settings");
+        settings = mergeSettings({ theme: config.theme, layout: config.layout }, {});
+        focus = 0;
+        page = 0;
+        applySettings();
+        render();
+        renderContent();
+      });
+      wrap.append(reset);
+      return wrap;
+    },
+
+    shortcuts() {
+      const wrap = el("div", "settings-actions");
+      const edit = el("button", "chip on", "Editar accesos");
+      const reset = el("button", "chip", "Restablecer accesos");
+      edit.type = reset.type = "button";
+      edit.addEventListener("click", () => openEditor());
+      reset.addEventListener("click", () => {
+        store.remove("kiosco.shortcuts");
+        shortcuts = config.shortcuts;
+        focus = 0;
+        page = 0;
+        render();
+      });
+      wrap.append(edit, reset);
+      return wrap;
+    },
+
+    search() {
+      const wrap = el("div", "settings-rows");
+      const sel = el("select", "todo-input slim");
+      for (const eng of config.searchEngines) {
+        const opt = document.createElement("option");
+        opt.value = eng.id;
+        opt.textContent = eng.label;
+        sel.append(opt);
+      }
+      sel.value = engineSelect.value;
+      sel.addEventListener("change", () => {
+        engineSelect.value = sel.value;
+        store.set("kiosco.engine", sel.value);
+      });
+      wrap.append(settingRow("Motor por defecto", sel));
+
+      for (const eng of config.searchEngines) {
+        const row = el("div", "settings-row");
+        row.append(el("span", null, eng.label), el("span", "engine-template", eng.template));
+        wrap.append(row);
+      }
+      return wrap;
+    },
+
+    widgets() {
+      return el("p", "pending", "En construcción…");
+    },
+  };
+
+  function renderTabs() {
+    tabs.replaceChildren(...TABS.map(([id, label]) => {
+      const b = el("button", "tab" + (id === tab ? " on" : ""), label);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        tab = id;
+        renderTabs();
+        renderContent();
+      });
+      return b;
+    }));
+  }
+
+  function renderContent() {
+    content.replaceChildren(builders[tab]?.() ?? el("p", "pending", "En construcción…"));
+  }
+
+  renderTabs();
+  renderContent();
+  box.append(el("h2", null, "Ajustes"), tabs, content);
+  showOverlay(box);
+}
+
 function openItem(item) {
   if (item.type === "url") {
     if (item.url) window.location.href = item.url;
@@ -292,6 +475,8 @@ function openItem(item) {
 overlay.addEventListener("click", (e) => {
   if (e.target === overlay) closeOverlay();
 });
+
+gear.addEventListener("click", () => openSettings());
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
@@ -310,6 +495,11 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
+  if (e.key === "g" || e.key === "G") {
+    openSettings();
+    return;
+  }
+
   if (e.key === "/" && !e.target.matches("input, textarea, select")) {
     e.preventDefault();
     searchInput.focus();
@@ -319,7 +509,7 @@ document.addEventListener("keydown", (e) => {
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
     if (e.target.matches("input, textarea")) return;
     e.preventDefault();
-    focus = moveFocus(focus, shortcuts.length, e.key, config.layout.columns);
+    focus = moveFocus(focus, shortcuts.length, e.key, settings.layout.columns);
     page = pageFor(focus, perPage);
     render();
     return;
@@ -399,9 +589,6 @@ function initSearch() {
   });
 }
 
-rail.style.gridTemplateColumns = `repeat(${config.layout.columns}, 1fr)`;
-rail.style.gridTemplateRows = `repeat(${config.layout.rows}, 1fr)`;
-
 /* ---------- reloj ---------- */
 
 function tick() {
@@ -414,4 +601,5 @@ tick();
 setInterval(tick, 1000);
 
 initSearch();
+applySettings();
 render();

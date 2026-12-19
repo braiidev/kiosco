@@ -88,11 +88,12 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ✅ A6 | Navegación + fullscreen | índice de foco, cambio de página y wrap | `node --test tests/nav.test.mjs && bash tests/smoke.sh` | PASS: 5/5 nav · SMOKE PASS |
 | ✅ A7 | Edición de accesos | agregar/quitar/mover/editar persistido | `node --test tests/shortcuts.test.mjs && bash tests/smoke.sh` | PASS: 5/5 shortcuts · SMOKE PASS |
 | ✅ A8 | Búsqueda multi-motor | URL correcta con escape y motor persistido | `node --test tests/search.test.mjs && bash tests/smoke.sh` | PASS: 3/3 search · SMOKE PASS |
-| A9 | Ajustes con tabs | merge de overrides, reset y persistencia | `node --test tests/settings.test.mjs` | pendiente |
+| ✅ A9 | Ajustes con tabs | merge de overrides, reset y persistencia | `node --test tests/settings.test.mjs && bash tests/smoke.sh` | PASS: 3/3 settings · SMOKE PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
 ## Siguientes
+- DEUDA A8: cambiar motor de búsqueda sin mouse. Resuelto en A9: select nativo en Ajustes > Búsqueda. Opciones pendientes: (a) atajo `S` para ciclar motores desde el rail, (b) agregar/quitar motores con `{q}` en Ajustes, (c) gestión de motores en el editor (`E`), (d) dropdown navegable con flechas al enfocar la barra con `/`.
 - DEUDA: editor de accesos no navegable con teclado (flechas + Enter para mover/editar/borrar/agregar); hoy exige mouse.
 - ARREGLAR PARPADEO DE ICONOS DE CARDS (al navegar con flechas se re-renderiza el rail y los favicons parpadean; pendiente de indicación del usuario).
 - PWA + service worker para offline total.
