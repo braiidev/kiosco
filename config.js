@@ -64,6 +64,7 @@ export const config = {
 
   layout: { columns: 4, rows: 2 },
   background: { effect: "aurora" },
+  widgets: { history: true, weather: true },
   pinned: ["apps", "add"],
 
   themes,

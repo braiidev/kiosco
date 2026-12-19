@@ -54,7 +54,7 @@ búsqueda `motor activo → search.js → template {q}`;
 `pager.js → rail` (páginas); `nav.js → rail + overlay` (foco).
 Tema: `config.theme → CSS custom properties → styles.css`.
 
-Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
+Estilo: tokens en `css/styles.css` + muestrario en `styleguide.html`.
 
 ## Decisiones y supuestos
 - Rail dinámico: páginas horizontales (slide) de `layout.columns × layout.rows`; crece agregando páginas, nunca scrollea vertical. Dots + flechas indican páginas.
@@ -102,6 +102,7 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ✅ A20 | Historial de búsquedas | dedupe por query, tope y badge de motor | `node --test tests/history.test.mjs && bash tests/smoke.sh` | PASS: 3/3 history · SMOKE PASS |
 | ✅ A21 | Fixes de auditoría (críticos) | URL http(s), race clima, default background, template inválido | `node --test tests/shortcuts.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 7/7 shortcuts · STYLE PASS · SMOKE PASS |
 | ✅ A22 | Fixes de auditoría (medios) | foco Esc, historial limpiable, timezone, responsive, README, aria | `node --test tests/history.test.mjs tests/weather.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 16/16 · STYLE PASS · SMOKE PASS |
+| ✅ A23 | Menores de auditoría | favicon+metas, historial en H (X/L), toggles Widgets | `node --test tests/settings.test.mjs tests/history.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 8/8 · STYLE PASS · SMOKE PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
@@ -143,3 +144,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-21 — Historial de búsquedas con badge de motor en la barra (máx. 8, dedupe por query) + roadmap reordenado: 3/5/6/7 a bandeja de ideas; próximos 2, PWA, sync y apps — +1 átomo (A20) — aprobado: sí.
 - OC-22 — Fixes de auditoría: validación http(s) de URLs, race del clima, default de background, template inválido en UI, `type=search` y `<noscript>` — +1 átomo (A21) — aprobado: sí.
 - OC-23 — Fixes de auditoría (medios): foco al salir de inputs de overlay, limpiar historial, timezone con hora de la API, responsive vertical, README/start, roles aria y columnas del picker únicas — +1 átomo (A22) — aprobado: sí.
+- OC-24 — Menores: favicon SVG + metas, historial movido a vista `H` (con `X` borrar y `L` limpiar), toggles de widgets (clima/historial) y borrado de `mockup.html` — +1 átomo (A23) — aprobado: sí.

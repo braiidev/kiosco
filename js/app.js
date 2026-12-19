@@ -12,7 +12,7 @@ import { mergeSettings, cssVars, THEME_CSS_VARS } from "./lib/settings.js";
 import { ICON_SETS, KNOWN_ICONS, guessIcon, iconUrl, filterCatalog } from "./lib/icons.js";
 import { wmoInfo, parseWeather, isFresh, formatTemp, timeAgo, pickLocation, geocodeUrl, parseGeocoding, applyLocation, parseForecast, nextHours, forecastDays } from "./lib/weather.js";
 import { normalizeEffect, rainColumns } from "./lib/backdrop.js";
-import { normalizeHistory, addEntry } from "./lib/history.js";
+import { normalizeHistory, addEntry, removeEntry } from "./lib/history.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
@@ -23,7 +23,6 @@ const engineSelect = document.querySelector("#engine");
 const searchInput = document.querySelector("#search-input");
 const weatherEl = document.querySelector("#weather");
 const backdrop = document.querySelector("#backdrop");
-const historyEl = document.querySelector("#history");
 const gear = document.querySelector("#gear");
 const pinned = config.pinned ?? [];
 const store = createStore();
@@ -37,6 +36,7 @@ let settings = mergeSettings(
     weather: config.weather,
     location: config.location,
     background: config.background,
+    widgets: config.widgets,
   },
   store.get("kiosco.settings", {}),
 );
@@ -517,9 +517,14 @@ function saveSettings() {
     weather: settings.weather,
     location: settings.location,
     background: settings.background,
+    widgets: settings.widgets,
   });
   applySettings();
   render();
+}
+
+function applyWidgets() {
+  weatherEl.hidden = !settings.widgets.weather;
 }
 
 function settingRow(label, control) {
@@ -911,7 +916,28 @@ function openSettings(tab = "appearance") {
     },
 
     widgets() {
-      return el("p", "pending", "En construcción…");
+      const wrap = el("div", "settings-rows");
+      const toggle = (label, key) => {
+        const sel = el("select", "field field--slim");
+        for (const [value, text] of [["1", "Sí"], ["0", "No"]]) {
+          const opt = document.createElement("option");
+          opt.value = value;
+          opt.textContent = text;
+          sel.append(opt);
+        }
+        sel.value = settings.widgets[key] ? "1" : "0";
+        sel.addEventListener("change", () => {
+          settings.widgets[key] = sel.value === "1";
+          saveSettings();
+          applyWidgets();
+        });
+        return settingRow(label, sel);
+      };
+      wrap.append(
+        toggle("Clima en topbar", "weather"),
+        toggle("Historial de búsquedas", "history"),
+      );
+      return wrap;
     },
   };
 
@@ -1016,7 +1042,12 @@ document.addEventListener("keydown", (e) => {
   }
 
   if (e.key === "w" || e.key === "W") {
-    openPanel({ label: "Clima", panel: "weather" });
+    if (settings.widgets.weather) openPanel({ label: "Clima", panel: "weather" });
+    return;
+  }
+
+  if (e.key === "h" || e.key === "H") {
+    if (settings.widgets.history) openHistory();
     return;
   }
 
@@ -1106,33 +1137,74 @@ function saveEngines() {
   }
 }
 
-function renderHistory() {
-  const frag = document.createDocumentFragment();
-  for (const entry of history) {
-    const chip = el("button", "history-chip");
-    chip.type = "button";
-    chip.append(
-      el("span", "history-engine", engineById(engines, entry.engine)?.label ?? entry.engine),
-      el("span", null, entry.q),
-    );
-    chip.addEventListener("click", () => {
-      searchInput.value = entry.q;
-      if (engines.some((e) => e.id === entry.engine)) engineSelect.value = entry.engine;
-      searchInput.focus();
-    });
-    frag.append(chip);
+function openHistory() {
+  const wrap = el("div", "history-view");
+  const list = el("div", "history-list");
+  list.tabIndex = -1;
+  let index = 0;
+
+  function useEntry(entry) {
+    searchInput.value = entry.q;
+    if (engines.some((e) => e.id === entry.engine)) engineSelect.value = entry.engine;
+    closeOverlay();
+    searchInput.focus();
   }
-  if (history.length) {
-    const clear = el("button", "history-chip history-clear", "Limpiar");
-    clear.type = "button";
-    clear.addEventListener("click", () => {
+
+  function renderList() {
+    if (!history.length) {
+      list.replaceChildren(el("p", "pending", "Sin búsquedas"));
+      return;
+    }
+    index = Math.min(index, history.length - 1);
+    list.replaceChildren(...history.map((entry, i) => {
+      const row = el("div", "history-row" + (i === index ? " on" : ""));
+      row.append(
+        el("span", "history-engine", engineById(engines, entry.engine)?.label ?? entry.engine),
+        el("span", "history-query", entry.q),
+      );
+      row.addEventListener("click", () => useEntry(entry));
+      return row;
+    }));
+  }
+
+  list.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!history.length) return;
+      index = (index + (e.key === "ArrowDown" ? 1 : -1) + history.length) % history.length;
+      renderList();
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (history[index]) useEntry(history[index]);
+      return;
+    }
+    if (e.key === "x" || e.key === "X") {
+      e.preventDefault();
+      if (!history[index]) return;
+      history = removeEntry(history, history[index].q);
+      store.set("kiosco.history", history);
+      renderList();
+      return;
+    }
+    if (e.key === "l" || e.key === "L") {
+      e.preventDefault();
       history = [];
       store.remove("kiosco.history");
-      renderHistory();
-    });
-    frag.append(clear);
-  }
-  historyEl.replaceChildren(frag);
+      renderList();
+      return;
+    }
+    if (e.key === "h" || e.key === "H") {
+      e.preventDefault();
+      closeOverlay();
+    }
+  });
+
+  renderList();
+  wrap.append(list);
+  showOverlay(panel("Historial", wrap, "↑↓ mover · Enter buscar · X borrar · L limpiar · H/Esc cerrar"));
+  list.focus();
 }
 
 function initSearch() {
@@ -1161,7 +1233,6 @@ function initSearch() {
     if (!url) return;
     history = addEntry(history, { q: searchInput.value, engine: engine.id }, 8);
     store.set("kiosco.history", history);
-    renderHistory();
     window.open(url, "_blank", "noopener");
   });
 }
@@ -1334,8 +1405,8 @@ tick();
 setInterval(tick, 1000);
 
 initSearch();
-renderHistory();
 applySettings();
+applyWidgets();
 setBackdrop(settings.background.effect);
 render();
 

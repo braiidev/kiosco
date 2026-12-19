@@ -184,6 +184,7 @@ body {
 }
 .weather .icon { width: var(--icon-md); height: var(--icon-md); color: var(--color-primary); }
 .weather:focus-visible { outline: var(--ring); outline-offset: var(--ring-offset); }
+.weather[hidden] { display: none; }
 .weather .temp { font-variant-numeric: tabular-nums; }
 .weather small { font-size: var(--text-sm); color: var(--color-muted); }
 .gear {
@@ -235,21 +236,22 @@ kbd {
   border-radius: var(--radius-xs); padding: var(--space-1) var(--space-2);
 }
 
-/* historial de búsquedas */
-.history {
-  display: flex; justify-content: center; flex-wrap: wrap;
-  gap: var(--space-2); padding: var(--space-2) var(--space-11) 0;
+/* historial (vista H) */
+.history-view { display: flex; flex-direction: column; gap: var(--space-2); }
+.history-list {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  max-height: 24vw; overflow-y: auto; outline: none;
 }
-.history:empty { display: none; }
-.history-chip {
-  display: inline-flex; align-items: center; gap: var(--space-2);
-  font-family: inherit; font-size: var(--text-xs); color: var(--color-soft);
-  background: var(--surface-faint); border: 1px solid var(--color-line-soft);
-  border-radius: var(--radius-pill); padding: var(--space-1) var(--space-3);
-  cursor: pointer; transition: border-color var(--t-fast), color var(--t-fast);
+.history-row {
+  display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-md);
+  background: var(--surface-input); border: 1px solid var(--color-line-soft);
+  border-radius: var(--radius-md); padding: var(--space-2) var(--space-3);
+  cursor: pointer; transition: border-color var(--t-fast), box-shadow var(--t-fast);
 }
-.history-chip:hover { border-color: var(--color-primary); color: var(--color-text); }
-.history-engine { color: var(--color-tertiary); text-transform: uppercase; letter-spacing: .05em; }
+.history-row:hover { border-color: var(--color-line); }
+.history-row.on { border-color: var(--color-primary); box-shadow: var(--shadow-soft-focus); }
+.history-query { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-engine { color: var(--color-tertiary); text-transform: uppercase; letter-spacing: .05em; font-size: var(--text-xs); }
 
 /* ---------- rail ---------- */
 .railwrap {

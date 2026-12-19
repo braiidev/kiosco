@@ -47,4 +47,4 @@ npm run style   # tokens: sin hex/radius/font-size mágicos fuera de :root
 ## Archivos
 
 - `index.html` / `css/styles.css` / `js/app.js` + `js/lib/*` (lógica pura testeable).
-- `config.js` · `styleguide.html` (muestrario de UI) · `mockup.html` (mockup viejo) · `AUDIT.md` · `TODO.md` (roadmap y átomos).
+- `config.js` · `styleguide.html` (muestrario de UI) · `AUDIT.md` · `TODO.md` (roadmap y átomos).

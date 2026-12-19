@@ -83,3 +83,5 @@ con la API del validador W3C:
 - **A22**: responsive vertical (`max-height` en paneles) (5), README + `npm start` (6),
   limpiar historial (7), foco al salir de un input de overlay (8), timezone de `nextHours` (9),
   roles/aria de tarjetas (10), `cols` del picker único (13).
+- **A23**: favicon propio + metas (14), tab Widgets con toggles y historial movido a vista `H`
+  (`X` borra, `L` limpia, `H`/`Esc` cierra) (15), `mockup.html` borrado (16).
