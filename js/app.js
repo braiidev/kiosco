@@ -2,6 +2,7 @@ import { config } from "../config.js";
 import { pageCount, pageSlice } from "./lib/pager.js";
 import { formatTime, formatDate } from "./lib/format.js";
 import { createStore } from "./lib/store.js";
+import { normalizeTodo, addTodo, toggleTodo, removeTodo, filterTodo } from "./lib/todo.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
@@ -79,6 +80,67 @@ const panels = {
     area.value = store.get("kiosco.notes", "");
     area.addEventListener("input", () => store.set("kiosco.notes", area.value));
     return area;
+  },
+  todo() {
+    const wrap = el("div", "todo-app");
+    const filters = el("div", "todo-filters");
+    const input = el("input", "todo-input");
+    input.placeholder = "Nueva tarea…";
+    const list = el("ul", "todo-list");
+
+    let items = normalizeTodo(store.get("kiosco.todo", []));
+    let filter = "all";
+
+    const save = () => store.set("kiosco.todo", items);
+    const newId = () => globalThis.crypto?.randomUUID?.() ?? String(Date.now());
+
+    function renderList() {
+      const frag = document.createDocumentFragment();
+      for (const it of filterTodo(items, filter)) {
+        const li = el("li", "todo-item" + (it.done ? " done" : ""));
+        const box = el("button", "todo-box", it.done ? "✓" : "○");
+        const text = el("span", "todo-text", it.text);
+        const del = el("button", "todo-del", "×");
+        box.type = del.type = "button";
+        box.addEventListener("click", () => {
+          items = toggleTodo(items, it.id);
+          save();
+          renderList();
+        });
+        del.addEventListener("click", () => {
+          items = removeTodo(items, it.id);
+          save();
+          renderList();
+        });
+        li.append(box, text, del);
+        frag.append(li);
+      }
+      list.replaceChildren(frag);
+    }
+
+    for (const [id, label] of [["all", "Todas"], ["pending", "Pendientes"], ["done", "Hechas"]]) {
+      const chip = el("button", "chip" + (id === filter ? " on" : ""), label);
+      chip.type = "button";
+      chip.dataset.filter = id;
+      chip.addEventListener("click", () => {
+        filter = id;
+        for (const c of filters.children) c.classList.toggle("on", c.dataset.filter === filter);
+        renderList();
+      });
+      filters.append(chip);
+    }
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      items = addTodo(items, input.value, newId());
+      input.value = "";
+      save();
+      renderList();
+    });
+
+    renderList();
+    wrap.append(filters, input, list);
+    return wrap;
   },
 };
 

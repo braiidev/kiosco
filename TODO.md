@@ -84,7 +84,7 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ✅ A2 | Reloj + fecha | hora local HH:MM y fecha es-AR formateadas | `node --test tests/format.test.mjs && bash tests/smoke.sh` | PASS: 3/3 format · SMOKE PASS |
 | ⏸ A3 | Clima + caché | parseo y fallback a caché sin red | `node --test tests/weather.test.mjs` | pospuesto (OC-5) |
 | ✅ A4 | Carpeta Apps + Notas | folder abre overlay y Notas guarda texto | `node --test tests/store.test.mjs && bash tests/smoke.sh` | PASS: 4/4 store · SMOKE PASS |
-| A5 | To-do | agregar/toggle/borrar sin duplicados | `node --test tests/todo.test.mjs` | pendiente |
+| ✅ A5 | To-do | CRUD + toggle + filtro sin duplicados | `node --test tests/todo.test.mjs && bash tests/smoke.sh` | PASS: 5/5 todo · SMOKE PASS |
 | A6 | Navegación + fullscreen | índice de foco, cambio de página y wrap | `node --test tests/nav.test.mjs && bash tests/smoke.sh` | pendiente |
 | A7 | Edición de accesos | agregar/quitar/mover/editar persistido | `node --test tests/shortcuts.test.mjs` | pendiente |
 | A8 | Búsqueda multi-motor | URL correcta con escape y motor persistido | `node --test tests/search.test.mjs` | pendiente |
@@ -107,3 +107,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-4 — Rediseño launcher: rail slide horizontal, tema cyberpunk configurable, ajustes con tabs, carpeta Apps, cards definidas — +1 átomo (A9) y re-scope de A1/A4/A6 — aprobado: sí.
 - OC-5 — Postergar A3 (clima) al final a pedido del usuario — costo 0 (reordenamiento) — aprobado: sí.
 - OC-6 — Favicons reales con fallback, glifos SVG para apps internas y cards del rail más altas (fix de proporción) — costo 0 (sin átomo nuevo) — aprobado: sí.
+- OC-7 — Filtro (Todas/Pendientes/Hechas) dentro de A5 — costo 0 (mismo átomo) — aprobado: sí.
