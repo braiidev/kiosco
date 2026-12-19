@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiosco</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <div class="clock">
+      <span class="time" id="clock">--:--</span>
+      <span class="date" id="date">···</span>
+    </div>
+    <div class="top-right">
+      <div class="weather" id="weather">☀️ --°C <small>···</small></div>
+      <button class="gear" id="gear" type="button" aria-label="Ajustes">⚙️</button>
+    </div>
+  </header>
+
+  <div class="searchrow">
+    <div class="search">
+      <button class="engine" id="engine" type="button">🔍 Google <span class="caret">▾</span></button>
+      <input id="search-input" placeholder="Buscar en la web…" aria-label="Buscar">
+      <kbd>/</kbd>
+    </div>
+  </div>
+
+  <main class="railwrap">
+    <div class="rail" id="rail"></div>
+    <div class="dots" id="dots"></div>
+  </main>
+
+  <footer class="hints">
+    <kbd>←</kbd><kbd>→</kbd> página
+    <kbd>Enter</kbd> abrir
+    <kbd>E</kbd> editar
+    <kbd>G</kbd> ajustes
+    <kbd>F</kbd> pantalla completa
+  </footer>
+
+  <div class="overlay" id="overlay" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

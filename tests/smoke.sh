@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+for f in config.js js/app.js js/lib/*.js; do
+  node --input-type=module --check < "$f" || { echo "SYNTAX FAIL: $f"; exit 1; }
+done
+
+for id in topbar clock date weather gear engine search-input rail dots overlay; do
+  grep -q "id=\"$id\"" index.html || { echo "MISSING #$id"; exit 1; }
+done
+
+echo "SMOKE PASS"

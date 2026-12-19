@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiosco Web — Mockup</title>
+<style>
+  :root {
+    --bg: #06050c;
+    --glow1: #2a0b4a;
+    --glow2: #032c3a;
+    --panel: rgba(14, 10, 28, .92);
+    --tile: #120d24;
+    --tile2: #0a0716;
+    --line: #342a5c;
+    --line-soft: #241d40;
+    --text: #eef0ff;
+    --muted: #8d87b8;
+    --accent: #00f0ff;
+    --accent2: #ff2ea6;
+    --accent3: #a06bff;
+    --font-scale: 1;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: #040308; color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center; gap: 4vh; padding: 3vh 0 6vh;
+  }
+  .caption { width: 96vw; font-size: .8vw; letter-spacing: .14em; text-transform: uppercase; color: #5b5480; }
+
+  .frame {
+    width: 96vw; aspect-ratio: 16 / 9; position: relative; overflow: hidden;
+    background:
+      radial-gradient(80% 60% at 15% 0%, var(--glow1) 0%, transparent 60%),
+      radial-gradient(70% 55% at 90% 15%, var(--glow2) 0%, transparent 55%),
+      var(--bg);
+    border: 1px solid var(--line-soft); border-radius: .7vw;
+    display: flex; flex-direction: column;
+  }
+
+  /* topbar */
+  .topbar { display: flex; justify-content: space-between; align-items: flex-end; padding: 2.6vw 4.5vw 0; }
+  .time {
+    font-size: calc(5.2vw * var(--font-scale)); font-weight: 700; letter-spacing: -.12vw;
+    line-height: 1; text-shadow: 0 0 1.8vw rgba(0, 240, 255, .35);
+  }
+  .date {
+    font-size: calc(1vw * var(--font-scale)); color: var(--muted); margin-top: .4vw;
+    display: block; letter-spacing: .08em; text-transform: uppercase;
+  }
+  .top-right { display: flex; align-items: center; gap: 1vw; }
+  .weather {
+    font-size: calc(1.3vw * var(--font-scale)); display: flex; align-items: center; gap: .6vw;
+    background: rgba(14, 10, 28, .7); border: 1px solid var(--line); border-radius: 999px; padding: .6vw 1.1vw;
+  }
+  .weather small { font-size: calc(.85vw * var(--font-scale)); color: var(--muted); }
+  .gear {
+    width: 2.7vw; height: 2.7vw; border-radius: 50%; display: grid; place-items: center;
+    font-size: 1.35vw; background: var(--tile); border: 1px solid var(--line); color: var(--muted);
+  }
+
+  /* search */
+  .searchrow { display: flex; justify-content: center; padding: 1.3vw 0 0; }
+  .search {
+    display: flex; align-items: center; gap: .8vw; width: 50vw;
+    background: rgba(10, 8, 20, .8); border: 1px solid var(--line); border-radius: 999px;
+    padding: .55vw .8vw .55vw .55vw; box-shadow: inset 0 0 1.5vw rgba(160, 107, 255, .08);
+  }
+  .engine {
+    display: flex; align-items: center; gap: .4vw; font-size: calc(.95vw * var(--font-scale)); color: #d9d4ff;
+    background: rgba(255, 46, 166, .1); border: 1px solid rgba(255, 46, 166, .35);
+    border-radius: 999px; padding: .32vw .75vw; white-space: nowrap;
+  }
+  .engine .caret { color: var(--accent2); font-size: .75vw; }
+  .search input { flex: 1; background: transparent; border: 0; outline: none; color: var(--text); font: inherit; font-size: calc(1vw * var(--font-scale)); }
+  .search input::placeholder { color: #5f5885; }
+  .search kbd { margin-left: auto; }
+
+  /* rail */
+  .railwrap { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; padding: .6vw 5vw 0; }
+  .rail {
+    display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 13.2vw);
+    grid-auto-columns: calc((100% - 4.2vw) / 4); gap: 1.4vw; overflow: hidden;
+  }
+  .railwrap::after {
+    content: ""; position: absolute; top: 0; right: 5vw; width: 5vw; height: 28vw;
+    background: linear-gradient(90deg, transparent, var(--bg) 85%); pointer-events: none;
+  }
+  .tile {
+    position: relative; border-radius: 1.1vw; background: linear-gradient(160deg, var(--tile), var(--tile2));
+    border: 1px solid var(--line-soft); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: .6vw;
+  }
+  .icon { font-size: 3vw; line-height: 1; }
+  .label { font-size: calc(.9vw * var(--font-scale)); color: #c9c4ea; }
+  .tile.focused { outline: .18vw solid var(--accent); box-shadow: 0 0 .5vw var(--accent), 0 0 2.4vw rgba(0, 240, 255, .3); }
+  .tile.add { border-style: dashed; border-color: var(--line); color: var(--muted); }
+  .tile.add .icon { font-size: 2.4vw; color: var(--accent3); }
+
+  .dots { display: flex; justify-content: center; gap: .45vw; padding: 1vw 0 0; }
+  .dot { width: .55vw; height: .55vw; border-radius: 50%; background: #2b2450; }
+  .dot.on { background: var(--accent); box-shadow: 0 0 .5vw var(--accent); }
+
+  /* hints */
+  .hints { display: flex; justify-content: center; align-items: center; gap: .45vw; font-size: .85vw; color: #6a6392; padding: .8vw 0 1.6vw; }
+  kbd {
+    font-family: inherit; font-size: .75vw; color: #cfcaf2;
+    background: #151130; border: 1px solid var(--line); border-radius: .3vw; padding: .12vw .45vw;
+  }
+
+  /* overlays */
+  .overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(3, 2, 8, .55); backdrop-filter: blur(.25vw);
+  }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 1.2vw; padding: 1.5vw;
+    box-shadow: 0 2vw 5vw rgba(0, 0, 0, .7), 0 0 3vw rgba(160, 107, 255, .12);
+  }
+  .panel h2 {
+    font-size: 1.15vw; font-weight: 600; display: flex; justify-content: space-between; align-items: center;
+    letter-spacing: .06em; text-transform: uppercase; color: #d9d4ff;
+  }
+  .panel h2 em { font-style: normal; font-size: .8vw; color: var(--muted); text-transform: none; letter-spacing: 0; }
+
+  .apps { width: 38vw; }
+  .apps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1vw; margin-top: 1.1vw; }
+  .mini {
+    height: 7.5vw; border-radius: .9vw; background: linear-gradient(160deg, var(--tile), var(--tile2));
+    border: 1px solid var(--line-soft); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: .5vw;
+  }
+  .mini .icon { font-size: 2vw; }
+  .mini .label { font-size: calc(.85vw * var(--font-scale)); }
+  .mini.add { border-style: dashed; color: var(--muted); }
+
+  .settings { width: 56vw; }
+  .tabs { display: flex; gap: .4vw; border-bottom: 1px solid var(--line-soft); margin: .9vw 0 1.1vw; }
+  .tab { font-size: calc(.9vw * var(--font-scale)); padding: .5vw 1vw; color: var(--muted); border-radius: .5vw .5vw 0 0; }
+  .tab.on { color: var(--accent); background: rgba(0, 240, 255, .08); border-bottom: .15vw solid var(--accent); }
+  .rows { display: grid; gap: .7vw; }
+  .row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: calc(.9vw * var(--font-scale)); color: #c9c4ea;
+    background: rgba(255, 255, 255, .02); border: 1px solid var(--line-soft); border-radius: .6vw; padding: .7vw .9vw;
+  }
+  .swatches { display: flex; gap: .4vw; }
+  .sw { width: 1.2vw; height: 1.2vw; border-radius: .3vw; border: 1px solid rgba(255, 255, 255, .2); }
+  .sw.on { outline: .12vw solid var(--text); outline-offset: .1vw; }
+  .slider { width: 12vw; height: .3vw; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent2)); position: relative; }
+  .slider::after {
+    content: ""; position: absolute; right: 30%; top: 50%; transform: translate(50%, -50%);
+    width: .9vw; height: .9vw; border-radius: 50%; background: #fff; box-shadow: 0 0 .4vw var(--accent);
+  }
+  .chip { font-size: .8vw; color: #d9d4ff; background: rgba(160, 107, 255, .12); border: 1px solid rgba(160, 107, 255, .4); border-radius: 999px; padding: .25vw .7vw; }
+  .danger { color: var(--accent2); border-color: rgba(255, 46, 166, .45); }
+  .save-note { font-size: .75vw; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<p class="caption">Estado 1 · Launcher (rail con slide horizontal)</p>
+<section class="frame">
+  <header class="topbar">
+    <div>
+      <span class="time">21:47</span>
+      <span class="date">jue 18 dic</span>
+    </div>
+    <div class="top-right">
+      <div class="weather">☀️ 24°C <small>Buenos Aires</small></div>
+      <div class="gear">⚙️</div>
+    </div>
+  </header>
+
+  <div class="searchrow">
+    <div class="search">
+      <span class="engine">🔍 Google <span class="caret">▾</span></span>
+      <input placeholder="Buscar en la web…" aria-label="Buscar">
+      <kbd>/</kbd>
+    </div>
+  </div>
+
+  <div class="railwrap">
+    <div class="rail">
+      <article class="tile focused"><span class="icon">▶️</span><span class="label">YouTube</span></article>
+      <article class="tile"><span class="icon">🔍</span><span class="label">Google</span></article>
+      <article class="tile"><span class="icon">💾</span><span class="label">Drive</span></article>
+      <article class="tile"><span class="icon">✉️</span><span class="label">Gmail</span></article>
+      <article class="tile"><span class="icon">📅</span><span class="label">Calendar</span></article>
+      <article class="tile"><span class="icon">💬</span><span class="label">WhatsApp</span></article>
+      <article class="tile"><span class="icon">✈️</span><span class="label">Telegram</span></article>
+      <article class="tile"><span class="icon">🧩</span><span class="label">Apps</span></article>
+      <article class="tile add"><span class="icon">＋</span><span class="label">Añadir atajo</span></article>
+    </div>
+    <div class="dots"><span class="dot on"></span><span class="dot"></span></div>
+  </div>
+
+  <footer class="hints">
+    <kbd>←</kbd><kbd>→</kbd> página
+    <kbd>Enter</kbd> abrir
+    <kbd>E</kbd> editar
+    <kbd>G</kbd> ajustes
+    <kbd>F</kbd> pantalla completa
+  </footer>
+</section>
+
+<p class="caption">Estado 2 · Carpeta Apps (Notas, To-do, Clima…)</p>
+<section class="frame">
+  <header class="topbar">
+    <div>
+      <span class="time">21:47</span>
+      <span class="date">jue 18 dic</span>
+    </div>
+    <div class="top-right">
+      <div class="weather">☀️ 24°C <small>Buenos Aires</small></div>
+      <div class="gear">⚙️</div>
+    </div>
+  </header>
+
+  <div class="overlay">
+    <div class="panel apps">
+      <h2>Apps <em>Esc cerrar</em></h2>
+      <div class="apps-grid">
+        <div class="mini"><span class="icon">📝</span><span class="label">Notas</span></div>
+        <div class="mini"><span class="icon">✅</span><span class="label">To-do</span></div>
+        <div class="mini"><span class="icon">🌤️</span><span class="label">Clima</span></div>
+        <div class="mini add"><span class="icon">＋</span><span class="label">Añadir</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<p class="caption">Estado 3 · Ajustes (tabs + persistencia localStorage)</p>
+<section class="frame">
+  <header class="topbar">
+    <div>
+      <span class="time">21:47</span>
+      <span class="date">jue 18 dic</span>
+    </div>
+    <div class="top-right">
+      <div class="weather">☀️ 24°C <small>Buenos Aires</small></div>
+      <div class="gear" style="border-color: var(--accent); color: var(--accent);">⚙️</div>
+    </div>
+  </header>
+
+  <div class="overlay">
+    <div class="panel settings">
+      <h2>Ajustes <em>Esc cerrar</em></h2>
+      <div class="tabs">
+        <span class="tab on">Apariencia</span>
+        <span class="tab">Accesos</span>
+        <span class="tab">Búsqueda</span>
+        <span class="tab">Widgets</span>
+      </div>
+      <div class="rows">
+        <div class="row"><span>Tema</span><span class="chip">Cyberpunk oscuro ▾</span></div>
+        <div class="row"><span>Acento</span>
+          <span class="swatches">
+            <span class="sw on" style="background:#00f0ff"></span>
+            <span class="sw" style="background:#ff2ea6"></span>
+            <span class="sw" style="background:#a06bff"></span>
+            <span class="sw" style="background:#3dffa8"></span>
+          </span>
+        </div>
+        <div class="row"><span>Escala tipográfica</span><span class="slider"></span></div>
+        <div class="row"><span>Transparencia de overlays</span><span class="slider"></span></div>
+        <div class="row"><span>Grilla</span><span class="chip">4 columnas × 2 filas</span></div>
+        <div class="row">
+          <span class="danger chip">Restablecer defaults</span>
+          <span class="save-note">Guardado en localStorage ✓</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

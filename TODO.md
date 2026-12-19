@@ -1,0 +1,107 @@
+# Kiosco Web — launcher de escritorio
+
+## Qué es
+Una sola pantalla estática (HTML/CSS/JS, sin build) que corre a pantalla completa en un monitor:
+rail de accesos paginado en horizontal (slide, sin scroll vertical), barra superior con reloj/fecha/clima,
+barra de búsqueda multi-motor, carpeta Apps (Notas, To-do, Clima y otros) y ajustes en pestañas.
+Tema cyberpunk oscuro configurable. Todo persiste en localStorage.
+
+## Árbol de piezas + conexiones
+
+```
+MOL: launcher kiosco 1920x1080, slide horizontal, editable, config-driven
+│
+├── SHELL ── index.html + css/styles.css (tokens en custom properties)
+│   ├── topbar ────── reloj · fecha · clima · ⚙ ajustes
+│   ├── search ────── input + dropdown de motores
+│   ├── rail ──────── páginas horizontales de tarjetas (columnas × filas)
+│   └── overlay ───── carpeta Apps · Notas · To-do · editor · ajustes
+│
+├── WIDGETS ── js/
+│   ├── clock ─────── tick 1 s ──► #clock, #date
+│   ├── weather ───── Open-Meteo ─► cache localStorage ─► #weather
+│   ├── search ────── motor activo ─► template {q} ─► window.location
+│   ├── notes ─────── textarea ⇄ store
+│   ├── todo ──────── lista ⇄ store
+│   ├── editor ────── agregar/quitar/mover/editar accesos ─► store
+│   ├── settings ──── tabs: Apariencia · Accesos · Búsqueda · Widgets ─► store
+│   └── nav ───────── flechas/Enter/Esc ─► focus + página + abrir tarjeta
+│
+├── LIB pura (testeable con node:test) ── js/lib/
+│   ├── format.js ─── hora/fecha es-AR
+│   ├── nav.js ────── nextIndex(actual, largo, tecla)
+│   ├── pager.js ──── pageCount(items, perPage) + pageSlice(items, página)
+│   ├── store.js ──── get/set con fallback si no hay localStorage
+│   ├── todo.js ───── normalize/toggle/remove
+│   ├── shortcuts.js  add/remove/move/update sobre la lista
+│   ├── search.js ─── buildUrl(template, q) + encode + motor por id
+│   └── settings.js ─ merge(defaults, overrides) + reset
+│
+├── CONFIG ── config.js (defaults) + localStorage (overrides)
+│   └── { shortcuts:[{icon,label,type:url|panel|folder,url|panel|children}],
+│         searchEngines:[{id,label,icon,template}], defaultEngine,
+│         layout:{columns,rows}, theme:{accent,accent2,bg,fontScale,overlayOpacity},
+│         location:{city,lat,lon} }
+│
+└── TESTS ── tests/
+    ├── *.test.mjs ── node:test (sin dependencias)
+    └── smoke.sh ──── ids del shell + node --check
+```
+
+Conexiones: `config.js → rail (defaults) → editor/settings → store (override)`;
+tarjeta `type:url → window.location`, `panel → overlay`, `folder → overlay Apps`;
+búsqueda `motor activo → search.js → template {q}`;
+`pager.js → rail` (páginas); `nav.js → rail + overlay` (foco).
+Tema: `config.theme → CSS custom properties → styles.css`.
+
+Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
+
+## Decisiones y supuestos
+- Rail dinámico: páginas horizontales (slide) de `layout.columns × layout.rows`; crece agregando páginas, nunca scrollea vertical. Dots + flechas indican páginas.
+- Cola fija: Apps y Añadir atajo siempre últimos; no se mueven ni se borran (si la página se llena pasan juntos a la última).
+- "Añadir" contextual: en el rail agrega un marcador; dentro de Apps agrega una app a la carpeta (mismo editor, tipo por defecto según contexto).
+- Tema: cyberpunk oscuro por defecto, todo por CSS custom properties desde `config.theme`; editable en Ajustes y persistido.
+- Tipografía: tamaños base × `theme.fontScale` (config); no se cambia la familia.
+- Overlays: opacidad/blur desde `theme.overlayOpacity`.
+- Ajustes: engranaje (o tecla `G`) abre overlay con tabs Apariencia/Accesos/Búsqueda/Widgets; persiste en localStorage con botón reset.
+- Carpeta Apps: Notas, To-do y Clima; extensible desde config (`type:"folder"` con children).
+- Accesos iniciales: YouTube, Google, Drive, Gmail, Calendar, WhatsApp, Telegram, Apps + Añadir atajo.
+- Motores: Google por defecto; DuckDuckGo, YouTube, Wikipedia, GitHub y Drive como `{q}` templates.
+- Iconos: emoji. `[supuesto]` — cero dependencias, varía según SO.
+- Clima: Open-Meteo (sin API key) + caché 15 min + último dato si no hay red.
+- Fullscreen con `F` (el browser exige gesto del usuario).
+- Repo propio en `Dev/_kiosco_web` (el repo de `~` ignora `Dev/`): commits locales del proyecto, sin tocar el home.
+
+## Presupuesto
+- **Átomos**: 9 · **Tiempo**: 1 sesión (4–6 h) · **Dependencias**: 0
+- **Riesgos**: clima sin red → caché o “—”; emojis distintos por SO; fullscreen bloqueado sin gesto; overrides viejos en localStorage tras cambiar defaults (se resuelve con reset); muchos items por página rompen el layout si columns/rows no están acotados.
+- **NO incluye**: backend, auth, sync entre dispositivos, PWA/service worker, auto-start kiosko, soporte real de control remoto TV.
+
+## Átomos (1 commit = 1 criterio = 1 comando)
+| # | Átomo | Criterio | Comando | PASS |
+|---|-------|----------|---------|------|
+| ✅ A1 | Shell + rail paginado + config | shell con ids, sintaxis y pager correctos | `node --test tests/pager.test.mjs && bash tests/smoke.sh` | PASS: 3/3 tests · SMOKE PASS |
+| A2 | Reloj + fecha | hora local HH:MM y fecha es-AR formateadas | `node --test tests/format.test.mjs` | pendiente |
+| A3 | Clima + caché | parseo y fallback a caché sin red | `node --test tests/weather.test.mjs` | pendiente |
+| A4 | Carpeta Apps + Notas | folder abre overlay y Notas guarda texto | `node --test tests/store.test.mjs && bash tests/smoke.sh` | pendiente |
+| A5 | To-do | agregar/toggle/borrar sin duplicados | `node --test tests/todo.test.mjs` | pendiente |
+| A6 | Navegación + fullscreen | índice de foco, cambio de página y wrap | `node --test tests/nav.test.mjs && bash tests/smoke.sh` | pendiente |
+| A7 | Edición de accesos | agregar/quitar/mover/editar persistido | `node --test tests/shortcuts.test.mjs` | pendiente |
+| A8 | Búsqueda multi-motor | URL correcta con escape y motor persistido | `node --test tests/search.test.mjs` | pendiente |
+| A9 | Ajustes con tabs | merge de overrides, reset y persistencia | `node --test tests/settings.test.mjs` | pendiente |
+
+Regla: sin PASS no hay commit ni átomo siguiente.
+
+## Siguientes
+- PWA + service worker para offline total.
+- Script de auto-start kiosko (`chromium --kiosk --noerrdialogs`).
+- Soporte Android TV / control remoto (keymap D-pad).
+- Drag & drop para reordenar accesos.
+- Sync de notas/to-do entre dispositivos.
+- Más apps en la carpeta (calculadora, radio, etc.).
+
+## OC
+- OC-1 — URLs reales de accesos — costo 0 — aprobado: sí (set: YouTube, Google, Drive, Gmail, Calendar, WhatsApp, Telegram, Apps).
+- OC-2 — Accesos editables (agregar/quitar/mover/editar) — +1 átomo (A7) — aprobado: sí.
+- OC-3 — Barra de búsqueda multi-motor (Google default + dropdown) — +1 átomo (A8) — aprobado: sí.
+- OC-4 — Rediseño launcher: rail slide horizontal, tema cyberpunk configurable, ajustes con tabs, carpeta Apps, cards definidas — +1 átomo (A9) y re-scope de A1/A4/A6 — aprobado: sí.
