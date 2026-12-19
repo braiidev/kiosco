@@ -27,16 +27,16 @@
   --color-warning: #ffb020;
   --overlay-rgb: 3 2 8;
 
-  /* capas con alpha */
-  --primary-soft: rgba(0, 240, 255, .08);
-  --primary-glow: rgba(0, 240, 255, .3);
-  --primary-halo: rgba(0, 240, 255, .35);
-  --secondary-soft: rgba(255, 46, 166, .1);
-  --secondary-line: rgba(255, 46, 166, .35);
-  --secondary-glow: rgba(255, 46, 166, .4);
-  --tertiary-soft: rgba(160, 107, 255, .12);
-  --tertiary-line: rgba(160, 107, 255, .4);
-  --danger-soft: rgba(255, 59, 92, .45);
+  /* capas con alpha (derivadas del tema) */
+  --primary-soft: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  --primary-glow: color-mix(in srgb, var(--color-primary) 30%, transparent);
+  --primary-halo: color-mix(in srgb, var(--color-primary) 35%, transparent);
+  --secondary-soft: color-mix(in srgb, var(--color-secondary) 10%, transparent);
+  --secondary-line: color-mix(in srgb, var(--color-secondary) 35%, transparent);
+  --secondary-glow: color-mix(in srgb, var(--color-secondary) 40%, transparent);
+  --tertiary-soft: color-mix(in srgb, var(--color-tertiary) 12%, transparent);
+  --tertiary-line: color-mix(in srgb, var(--color-tertiary) 40%, transparent);
+  --danger-soft: color-mix(in srgb, var(--color-danger) 45%, transparent);
   --hover: rgba(255, 255, 255, .06);
   --surface-faint: rgba(255, 255, 255, .02);
   --shadow-color: rgba(0, 0, 0, .7);

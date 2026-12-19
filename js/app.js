@@ -558,16 +558,51 @@ function openSettings(tab = "appearance") {
     appearance() {
       const wrap = el("div", "settings-rows");
 
-      const accent = el("input", "color-input");
-      accent.type = "color";
-      accent.value = settings.theme.accent;
-      accent.addEventListener("input", () => {
-        settings.theme.accent = accent.value;
+      const preset = el("select", "field field--slim");
+      for (const [id, label] of [
+        ["cyber", "Cyberpunk"], ["midnight", "Midnight"], ["ember", "Ember"],
+        ["matrix", "Matrix"], ["synthwave", "Synthwave"], ["paper", "Paper"], ["custom", "Custom"],
+      ]) {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = label;
+        preset.append(opt);
+      }
+      preset.value = settings.theme.preset ?? "custom";
+      preset.addEventListener("change", () => {
+        const current = settings.theme;
+        if (preset.value !== "custom" && config.themes[preset.value]) {
+          settings.theme = {
+            ...config.theme,
+            ...config.themes[preset.value],
+            preset: preset.value,
+            fontScale: current.fontScale,
+            overlayOpacity: current.overlayOpacity,
+          };
+        }
         saveSettings();
+        openSettings("appearance");
       });
 
+      const colorRow = (label, key) => {
+        const input = el("input", "color-input");
+        input.type = "color";
+        input.value = settings.theme[key] ?? "#000000";
+        input.addEventListener("input", () => {
+          settings.theme[key] = input.value;
+          settings.theme.preset = "custom";
+          preset.value = "custom";
+          saveSettings();
+        });
+        return settingRow(label, input);
+      };
+
       wrap.append(
-        settingRow("Acento", accent),
+        settingRow("Tema", preset),
+        colorRow("Acento", "accent"),
+        colorRow("Secundario", "accent2"),
+        colorRow("Terciario", "accent3"),
+        colorRow("Fondo", "bg"),
         settingRow("Escala tipográfica", rangeControl(0.8, 1.4, 0.05, settings.theme.fontScale, (v) => {
           settings.theme.fontScale = v;
           saveSettings();
@@ -590,7 +625,12 @@ function openSettings(tab = "appearance") {
       reset.type = "button";
       reset.addEventListener("click", () => {
         store.remove("kiosco.settings");
-        settings = mergeSettings({ theme: config.theme, layout: config.layout }, {});
+        settings = mergeSettings({
+          theme: config.theme,
+          layout: config.layout,
+          weather: config.weather,
+          location: config.location,
+        }, {});
         focus = 0;
         page = 0;
         applySettings();

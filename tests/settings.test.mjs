@@ -37,5 +37,11 @@ test("cssVars mapea solo claves conocidas", () => {
     "--color-primary": "#0ff",
     "--font-scale": "1.2",
   });
+  assert.deepEqual(cssVars({ accent3: "#abc", glowA: "#111", surface1: "#222", overlay: "1 2 3" }), {
+    "--color-tertiary": "#abc",
+    "--glow-a": "#111",
+    "--surface-1": "#222",
+    "--overlay-rgb": "1 2 3",
+  });
   assert.deepEqual(cssVars(), {});
 });
