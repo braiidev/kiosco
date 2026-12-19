@@ -26,7 +26,12 @@ const store = createStore();
 let shortcuts = normalizeShortcuts(store.get("kiosco.shortcuts")) ?? config.shortcuts;
 let engines = normalizeEngines(store.get("kiosco.searchEngines")) ?? config.searchEngines;
 let settings = mergeSettings(
-  { theme: config.theme, layout: config.layout },
+  {
+    theme: config.theme,
+    layout: config.layout,
+    weather: config.weather,
+    location: config.location,
+  },
   store.get("kiosco.settings", {}),
 );
 let perPage = settings.layout.columns * settings.layout.rows;
@@ -243,6 +248,7 @@ const panels = {
     const age = el("p", "weather-age");
     const refresh = el("button", "chip", "Refrescar");
     refresh.type = "button";
+    refresh.dataset.autofocus = "";
 
     function paint() {
       if (!weather) {
@@ -260,7 +266,7 @@ const panels = {
         weather.humidity != null ? `${weather.humidity}% hum` : null,
         weather.wind != null ? `${Math.round(weather.wind)} km/h` : null,
       ].filter(Boolean).join(" · ");
-      age.textContent = timeAgo(weather.at, Date.now());
+      age.textContent = settings.weather.showAge ? timeAgo(weather.at, Date.now()) : "";
     }
 
     refresh.addEventListener("click", async () => {
@@ -278,6 +284,7 @@ function openPanel(item) {
   const build = panels[item.panel];
   const body = build ? build() : el("p", "pending", "En construcción…");
   showOverlay(panel(item.label, body));
+  overlay.querySelector("[data-autofocus]")?.focus();
 }
 
 function openFolder(folder) {
@@ -415,7 +422,12 @@ function applySettings() {
 }
 
 function saveSettings() {
-  store.set("kiosco.settings", { theme: settings.theme, layout: settings.layout });
+  store.set("kiosco.settings", {
+    theme: settings.theme,
+    layout: settings.layout,
+    weather: settings.weather,
+    location: settings.location,
+  });
   applySettings();
   render();
 }
@@ -454,6 +466,7 @@ const TABS = [
   ["appearance", "Apariencia"],
   ["shortcuts", "Accesos"],
   ["search", "Búsqueda"],
+  ["weather", "Clima"],
   ["widgets", "Widgets"],
 ];
 
@@ -614,6 +627,77 @@ function openSettings(tab = "appearance") {
       return wrap;
     },
 
+    weather() {
+      const wrap = el("div", "settings-rows");
+
+      const ttl = el("select", "todo-input slim");
+      for (const [min, text] of [[10, "10 min"], [15, "15 min"], [30, "30 min"], [60, "1 h"], [120, "2 h"], [1440, "1 día"]]) {
+        const opt = document.createElement("option");
+        opt.value = String(min);
+        opt.textContent = text;
+        ttl.append(opt);
+      }
+      ttl.value = String(settings.weather.ttlMin);
+      ttl.addEventListener("change", () => {
+        settings.weather.ttlMin = Number(ttl.value);
+        saveSettings();
+        applyWeatherSettings();
+      });
+      wrap.append(settingRow("Refresco automático", ttl));
+
+      const age = el("select", "todo-input slim");
+      for (const [value, text] of [["1", "Sí"], ["0", "No"]]) {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = text;
+        age.append(opt);
+      }
+      age.value = settings.weather.showAge ? "1" : "0";
+      age.addEventListener("change", () => {
+        settings.weather.showAge = age.value === "1";
+        saveSettings();
+      });
+      wrap.append(settingRow("Mostrar edad del dato", age));
+
+      const ip = el("select", "todo-input slim");
+      for (const [value, text] of [["0", "No"], ["1", "Sí"]]) {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = text;
+        ip.append(opt);
+      }
+      ip.value = settings.location.useIp ? "1" : "0";
+      ip.addEventListener("change", () => {
+        settings.location.useIp = ip.value === "1";
+        store.remove("kiosco.geo");
+        saveSettings();
+        refreshWeather(true);
+      });
+      wrap.append(settingRow("Ubicación por IP", ip));
+
+      const info = el("div", "settings-row");
+      info.append(
+        el("span", null, "Ubicación"),
+        el("span", "engine-template", `${settings.location.city} (${settings.location.lat}, ${settings.location.lon})`),
+      );
+      wrap.append(info);
+
+      const reset = el("button", "chip danger", "Restablecer clima");
+      reset.type = "button";
+      reset.addEventListener("click", () => {
+        settings.weather = { ...config.weather };
+        settings.location = { ...config.location };
+        store.remove("kiosco.geo");
+        saveSettings();
+        applyWeatherSettings();
+        refreshWeather(true);
+        openSettings("weather");
+      });
+      wrap.append(reset);
+
+      return wrap;
+    },
+
     widgets() {
       return el("p", "pending", "En construcción…");
     },
@@ -659,7 +743,13 @@ overlay.addEventListener("click", (e) => {
 });
 
 gear.addEventListener("click", () => openSettings());
-weatherEl.addEventListener("click", () => openPanel({ label: "Clima", panel: "weather" }));
+const openWeather = () => openPanel({ label: "Clima", panel: "weather" });
+weatherEl.addEventListener("click", openWeather);
+weatherEl.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  e.preventDefault();
+  openWeather();
+});
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
@@ -691,6 +781,11 @@ document.addEventListener("keydown", (e) => {
 
   if (e.key === "s" || e.key === "S") {
     openSettings("search");
+    return;
+  }
+
+  if (e.key === "w" || e.key === "W") {
+    openPanel({ label: "Clima", panel: "weather" });
     return;
   }
 
@@ -807,9 +902,10 @@ function initSearch() {
 
 /* ---------- clima ---------- */
 
-const WEATHER_TTL = (config.weather?.ttlMin ?? 15) * 60 * 1000;
 let weather = store.get("kiosco.weather", null);
 let weatherBusy = false;
+let weatherTtl = (settings.weather.ttlMin ?? 15) * 60 * 1000;
+let weatherTimer = null;
 
 async function fetchWithTimeout(url, ms) {
   const ctrl = new AbortController();
@@ -822,8 +918,8 @@ async function fetchWithTimeout(url, ms) {
 }
 
 async function resolveLocation() {
-  const base = { lat: config.location.lat, lon: config.location.lon, city: config.location.city };
-  if (!config.location.useIp) return base;
+  const base = { lat: settings.location.lat, lon: settings.location.lon, city: settings.location.city };
+  if (!settings.location.useIp) return base;
 
   const cached = store.get("kiosco.geo", null);
   if (cached && Date.now() - cached.at < 24 * 60 * 60 * 1000) return cached;
@@ -856,14 +952,14 @@ async function refreshWeather(force = false) {
   if (weatherBusy) return;
   const loc = await resolveLocation();
   const samePlace = weather?.lat === loc.lat && weather?.lon === loc.lon;
-  if (!force && samePlace && isFresh(weather.at, Date.now(), WEATHER_TTL)) return;
+  if (!force && samePlace && isFresh(weather.at, Date.now(), weatherTtl)) return;
 
   weatherBusy = true;
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`
       + "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m"
       + "&timezone=auto";
-    const res = await fetchWithTimeout(url, 8000);
+    const res = await fetchWithTimeout(url, settings.weather.timeoutMs ?? 10000);
     const parsed = parseWeather(await res.json());
     if (!parsed) return;
     weather = { ...parsed, city: loc.city, lat: loc.lat, lon: loc.lon, at: Date.now() };
@@ -874,6 +970,12 @@ async function refreshWeather(force = false) {
   } finally {
     weatherBusy = false;
   }
+}
+
+function applyWeatherSettings() {
+  weatherTtl = (settings.weather.ttlMin ?? 15) * 60 * 1000;
+  clearInterval(weatherTimer);
+  weatherTimer = setInterval(() => refreshWeather(), weatherTtl);
 }
 
 /* ---------- reloj ---------- */
@@ -893,4 +995,4 @@ render();
 
 renderWeather();
 refreshWeather();
-setInterval(() => refreshWeather(), WEATHER_TTL);
+applyWeatherSettings();

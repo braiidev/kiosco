@@ -3,19 +3,33 @@ import assert from "node:assert/strict";
 import { mergeSettings, cssVars } from "../js/lib/settings.js";
 
 test("mergeSettings mantiene defaults y aplica overrides por sección", () => {
-  const defaults = { theme: { accent: "#0ff", fontScale: 1 }, layout: { columns: 4, rows: 2 } };
+  const defaults = {
+    theme: { accent: "#0ff", fontScale: 1 },
+    layout: { columns: 4, rows: 2 },
+    weather: { ttlMin: 15 },
+    location: { city: "CABA", lat: -34.6 },
+  };
   assert.deepEqual(mergeSettings(defaults, {}), defaults);
-  assert.deepEqual(
-    mergeSettings(defaults, { theme: { accent: "#f0f" }, layout: { columns: 5 } }),
-    { theme: { accent: "#f0f", fontScale: 1 }, layout: { columns: 5, rows: 2 } },
-  );
+
+  const merged = mergeSettings(defaults, {
+    theme: { accent: "#f0f" },
+    layout: { columns: 5 },
+    weather: { ttlMin: 30 },
+    location: { useIp: true },
+  });
+  assert.deepEqual(merged.theme, { accent: "#f0f", fontScale: 1 });
+  assert.deepEqual(merged.layout, { columns: 5, rows: 2 });
+  assert.deepEqual(merged.weather, { ttlMin: 30 });
+  assert.deepEqual(merged.location, { city: "CABA", lat: -34.6, useIp: true });
 });
 
 test("mergeSettings tolera null/undefined", () => {
-  assert.deepEqual(mergeSettings(null, null), { theme: {}, layout: {} });
-  const d = { theme: { accent: "#0ff" }, layout: { columns: 4 } };
-  assert.deepEqual(mergeSettings(d, null), d);
-  assert.deepEqual(mergeSettings(null, { theme: { accent: "#abc" } }).theme.accent, "#abc");
+  assert.deepEqual(mergeSettings(null, null), {
+    theme: {}, layout: {}, weather: {}, location: {},
+  });
+  const d = { theme: { accent: "#0ff" } };
+  assert.deepEqual(mergeSettings(d, null).theme, d.theme);
+  assert.equal(mergeSettings(null, { weather: { ttlMin: 10 } }).weather.ttlMin, 10);
 });
 
 test("cssVars mapea solo claves conocidas", () => {

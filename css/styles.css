@@ -50,6 +50,7 @@ body {
   border-radius: 999px; padding: .6vw 1.1vw; cursor: pointer;
 }
 .weather .icon { width: 1.5vw; height: 1.5vw; color: var(--accent); }
+.weather:focus-visible { outline: .15vw solid var(--accent); outline-offset: .15vw; }
 .weather .temp { font-variant-numeric: tabular-nums; }
 .weather small { font-size: calc(.85vw * var(--font-scale)); color: var(--muted); }
 .gear {
