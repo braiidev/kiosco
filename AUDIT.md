@@ -151,3 +151,5 @@ con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
   más, "Mostrar más" alcanzable con `↓`/`Enter` y `Enter` en el filtro entra a la grilla (elegir
   requiere `Enter` sobre el icono, con el nombre en la línea de conteo); `Esc` en To-do vuelve a
   los filtros.
+- **A33**: tests de UX herméticos (interceptan `api.iconify.design`) tras el 429 del CDN, y previews
+  del picker con `loading="lazy"`/`decoding="async"`.

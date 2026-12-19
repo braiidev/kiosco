@@ -147,6 +147,8 @@ function openIconPicker(current, onPick) {
   function pickerIcon(name) {
     const img = el("img", "picker-icon");
     img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
     img.src = iconUrl(name) + `?color=${iconColor}`;
     img.addEventListener("load", () => img.classList.add("ready"), { once: true });
     return img;

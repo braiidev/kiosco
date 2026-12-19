@@ -33,6 +33,22 @@ try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on("pageerror", (error) => console.log(`pageerror: ${error}`));
 
+  // Hermeticidad: los tests no pegan al CDN de iconos.
+  await page.route("**/api.iconify.design/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith(".svg")) {
+      return route.fulfill({
+        contentType: "image/svg+xml",
+        headers: { "access-control-allow-origin": "*" },
+        body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#abcdef"/></svg>',
+      });
+    }
+    return route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ categories: {}, uncategorized: ["test-0", "test-1"] }),
+    });
+  });
+
   const reset = async () => {
     await page.goto(`${base}/index.html`);
     await page.evaluate(() => localStorage.clear());
