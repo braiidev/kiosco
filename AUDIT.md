@@ -1,0 +1,67 @@
+# Auditoría general — Kiosco Web
+
+Fecha: 2026-12-19 · Método: revisión de `index.html`, `config.js`, `js/app.js`, `js/lib/*`, `css/styles.css`,
+`tests/` + suite completa (65 tests) + `tests/style.sh` + `tests/smoke.sh`.
+Checklist de referencia: a11y, performance, seguridad, UX/teclado, calidad de código, tests, offline/PWA.
+(La búsqueda web no estaba disponible: sin saldo y fetch del checklist bloqueado.)
+
+## Críticos
+
+1. **URLs sin validar esquema** (`openItem`, `js/app.js`): se abre `item.url` con `window.open`.
+   Un `javascript:...` cargado desde el editor podría ejecutarse. Fix: validar `http(s)` al agregar/editar
+   (en `addShortcut`/`updateShortcut` o un `isSafeUrl`) y también al abrir.
+2. **Race en `refreshWeather`**: `weatherBusy` se setea después de `await resolveLocation()`;
+   dos llamadas simultáneas (botón + intervalo) pasan el guard y duplican el fetch. Fix: tomarlo al inicio
+   con `try/finally` abarcando todo.
+3. **`settings.background` no recibe el default**: el `mergeSettings` inicial sólo pasa
+   `theme/layout/weather/location`. Sin override, `settings.background` queda `{}` en vez de
+   `{ effect: "aurora" }` (funciona por el fallback de `normalizeEffect`, pero el default se pierde).
+
+## Medios
+
+4. **Template inválido deja la UI mintiendo** (editor de motores): `inlineEdit` escribe el valor en el
+   botón y recién después `onSave` valida `{q}` y rechaza; el texto mostrado queda inválido hasta el
+   próximo re-render. Fix: validar antes de editar o re-renderizar al rechazar.
+5. **Sin responsive vertical**: todo es `vw`; en una ventana que no sea 16:9 los paneles altos
+   (clima con 12 h + 5 días, ajustes) pueden desbordar. Fix: `clamp()`/`vmin` o `max-height + overflow` en `.panel`.
+6. **`file://` no funciona**: son ES modules; hay que servir por http. No hay README ni `npm start`.
+   Fix: documentar `python3 -m http.server` y/o script `start`.
+7. **Historial sin limpiar**: no hay forma de borrar entradas (solo dedupe y tope 8). Fix: botón × por chip o reset en Ajustes.
+8. **Esc en inputs de overlay**: hace blur y el foco cae al body (no vuelve al control del panel).
+   Fix: recordar el control anterior y devolverle el foco.
+9. **Timezone de `nextHours`**: compara hora local de la máquina con horas del lugar; si difieren
+   (kiosco en otra TZ), la ventana de 12 h se corre. Fix: usar `current.time` de la API como referencia.
+
+## Menores
+
+10. Tarjetas del rail son `<article tabindex=0>` sin `role="button"` ni `aria-label` (`renderTile`).
+11. `weatherEl.title` con la edad del dato queda viejo hasta el próximo render (el tick no lo actualiza).
+12. Canvas de lluvia sin `devicePixelRatio` y sin throttle; con scanlines + glass puede pesar en equipos flojos.
+13. Columnas del picker: `cols = 8` duplicado entre JS y CSS (`repeat(8, 1fr)`); puede desincronizarse.
+14. Falta `meta name="color-scheme"`, favicon propio y descripción.
+15. Pestaña **Widgets** de Ajustes es un placeholder ("En construcción…").
+16. `mockup.html` quedó desactualizado respecto de la app real (puede confundir).
+
+## Optimizaciones
+
+- **Rail**: cada flecha re-renderiza la página completa (`replaceChildren`). Si la página no cambia,
+  alcanza con mover la clase `.focused` y el foco. (Relacionado con el parpadeo ya resuelto por caché.)
+- **Reloj**: `setInterval(1000)` actualiza aunque cambie solo el minuto; podría comparar `HH:MM`.
+- **Catálogo de iconos**: descarga las colecciones completas; alternativa: search API cacheada por query.
+- **Glass**: limitar `backdrop-filter` a superficies estáticas (ya aplicado) y evitar sumar blur a más elementos.
+
+## Lo que está bien
+
+- Sin dependencias; lógica pura separada del DOM y con 65 tests verdes.
+- Render de texto con `textContent` (sin XSS en labels/queries); `noopener` en `window.open`.
+- Tokens de diseño verificados por `style.sh`; temas completos; `prefers-reduced-motion` respetado.
+- Cachés con TTL y fallback (clima, catálogo, motores, accesos); estado persistido y reseteable.
+- Controles nativos (select/inputs/buttons) y gramática de teclado consistente.
+
+## Prioridad sugerida
+
+1. Validación de URLs (seguridad).
+2. Race del clima + default de background (correctitud barata).
+3. Template inválido en UI.
+4. Responsive vertical (`clamp` + `max-height` en paneles).
+5. README/start + limpiar historial.

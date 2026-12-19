@@ -105,7 +105,7 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 
 ## Próximos (en orden, menor a mayor)
 1. ✅ Historial de búsquedas con badge de motor (A20).
-2. Auditoría general: estilos, estética, diseño, optimizaciones, bugs y cosas mal resueltas (referencia: checklist de auditoría frontend).
+2. ✅ Auditoría general → informe en `AUDIT.md` (hallazgos y prioridad sugerida ahí; fixes a resolver antes de seguir).
 3. Manejo de pestañas desde el rail.
 4. PWA + service worker para offline total.
 5. Sync de notas/to-do entre dispositivos.
