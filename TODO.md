@@ -104,6 +104,7 @@ Estilo: tokens en `css/styles.css` + muestrario en `styleguide.html`.
 | ✅ A22 | Fixes de auditoría (medios) | foco Esc, historial limpiable, timezone, responsive, README, aria | `node --test tests/history.test.mjs tests/weather.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 16/16 · STYLE PASS · SMOKE PASS |
 | ✅ A23 | Menores de auditoría | favicon+metas, historial en H (X/L), toggles Widgets | `node --test tests/settings.test.mjs tests/history.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 8/8 · STYLE PASS · SMOKE PASS |
 | ✅ A24 | Menores + optimizaciones | título clima, lluvia DPR/throttle, rail sin re-render, reloj por minuto | `bash tests/style.sh && bash tests/smoke.sh` | PASS: STYLE PASS · SMOKE PASS |
+| ✅ A25 | Picker: previews + paginación | iconos con fade al cargar y "Mostrar más" con contador | `bash tests/style.sh && bash tests/smoke.sh` | PASS: STYLE PASS · SMOKE PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
@@ -147,3 +148,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-23 — Fixes de auditoría (medios): foco al salir de inputs de overlay, limpiar historial, timezone con hora de la API, responsive vertical, README/start, roles aria y columnas del picker únicas — +1 átomo (A22) — aprobado: sí.
 - OC-24 — Menores: favicon SVG + metas, historial movido a vista `H` (con `X` borrar y `L` limpiar), toggles de widgets (clima/historial) y borrado de `mockup.html` — +1 átomo (A23) — aprobado: sí.
 - OC-25 — Menores 11/12 + optimizaciones: título del clima, lluvia con DPR/throttle/pausa, rail sin re-render dentro de la página, reloj por minuto y catálogo en paralelo — +1 átomo (A24) — aprobado: sí.
+- OC-26 — Picker de iconos: preview con `<img>` y fade al cargar (en vez de mask vacío) + paginación incremental ("Mostrar más" con contador) — +1 átomo (A25) — aprobado: sí.

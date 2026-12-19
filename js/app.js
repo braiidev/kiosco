@@ -142,22 +142,44 @@ function openIconPicker(current, onPick) {
   filter.placeholder = "Filtrar iconos…";
   const grid = el("div", "picker-grid");
   grid.style.gridTemplateColumns = `repeat(${PICKER_COLS}, 1fr)`;
+  const count = el("p", "form-caption", "");
+  const more = el("button", "btn btn--chip", "Mostrar más");
+  more.type = "button";
   let names = KNOWN_ICONS;
+  let limit = 60;
+
+  const iconColor = encodeURIComponent(
+    getComputedStyle(document.documentElement).getPropertyValue("--color-icon").trim() || "#cfcaf2",
+  );
+
+  function pickerIcon(name) {
+    const img = el("img", "picker-icon");
+    img.alt = "";
+    img.src = iconUrl(name) + `?color=${iconColor}`;
+    img.addEventListener("load", () => img.classList.add("ready"), { once: true });
+    return img;
+  }
 
   function renderGrid() {
-    const matches = filterCatalog(names, filter.value).slice(0, 60);
-    grid.replaceChildren(...matches.map((name) => {
+    const matches = filterCatalog(names, filter.value);
+    const visible = matches.slice(0, limit);
+    grid.replaceChildren(...visible.map((name) => {
       const btn = el("button", "picker-item" + (name === current ? " on" : ""));
       btn.type = "button";
       btn.title = name;
-      btn.append(iconByName(name));
+      btn.append(pickerIcon(name));
       btn.addEventListener("click", () => onPick(name));
       return btn;
     }));
     if (!matches.length) grid.append(el("p", "pending", "Sin resultados"));
+    count.textContent = matches.length ? `${visible.length} de ${matches.length}` : "";
+    more.hidden = matches.length <= limit;
   }
 
-  filter.addEventListener("input", renderGrid);
+  filter.addEventListener("input", () => {
+    limit = 60;
+    renderGrid();
+  });
   filter.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -167,6 +189,10 @@ function openIconPicker(current, onPick) {
     if (e.key !== "Enter") return;
     const first = filterCatalog(names, filter.value)[0];
     if (first) onPick(first);
+  });
+  more.addEventListener("click", () => {
+    limit += 60;
+    renderGrid();
   });
 
   grid.addEventListener("keydown", (e) => {
@@ -190,7 +216,7 @@ function openIconPicker(current, onPick) {
     openEditor();
   });
 
-  wrap.append(filter, grid);
+  wrap.append(filter, grid, count, more);
   showOverlay(panel("Elegir icono", wrap, "↓ entrar · flechas mover · Enter elegir · Esc volver"));
   filter.focus();
   renderGrid();
