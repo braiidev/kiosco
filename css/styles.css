@@ -108,11 +108,15 @@ kbd {
   outline: .18vw solid var(--accent);
   box-shadow: 0 0 .5vw var(--accent), 0 0 2.4vw rgba(0, 240, 255, .3);
 }
-.tile .icon { font-size: 3vw; line-height: 1; color: #cfcaf2; }
-.icon svg { width: 1em; height: 1em; display: block; }
-.favicon { width: 3vw; height: 3vw; object-fit: contain; border-radius: .4vw; }
+.icon {
+  display: inline-block; width: 3vw; height: 3vw; flex: none;
+  background: currentColor;
+  -webkit-mask: var(--icon-url) center / contain no-repeat;
+  mask: var(--icon-url) center / contain no-repeat;
+}
+.tile .icon { width: 3.2vw; height: 3.2vw; color: #cfcaf2; }
 .gear svg { width: 1.4vw; height: 1.4vw; display: block; }
-.mini .favicon { width: 2vw; height: 2vw; }
+.mini .icon { width: 2vw; height: 2vw; color: #cfcaf2; }
 .tile .label { font-size: calc(.9vw * var(--font-scale)); color: #c9c4ea; }
 .tile.add { border-style: dashed; border-color: var(--line); color: var(--muted); }
 .tile.add .icon { font-size: 2.4vw; color: var(--accent3); }
@@ -199,13 +203,23 @@ kbd {
   display: flex; align-items: center; gap: .7vw; font-size: .9vw;
   background: #0a0d11; border: 1px solid var(--line-soft); border-radius: .5vw; padding: .45vw .7vw;
 }
-.editor-row .icon, .editor-row .favicon {
-  width: 1.6vw; height: 1.6vw; font-size: 1.1vw; display: grid; place-items: center;
+.editor-row .icon { width: 1.4vw; height: 1.4vw; color: #cfcaf2; }
+.editor-icon {
+  background: none; border: 0; padding: .2vw; border-radius: .4vw;
+  display: grid; place-items: center; cursor: pointer;
 }
-.editor-name { min-width: 9vw; color: var(--text); }
+.editor-icon:hover { background: rgba(255, 255, 255, .06); }
+.editor-name, .editor-url {
+  background: none; border: 0; font-family: inherit; text-align: left;
+  padding: .2vw .35vw; border-radius: .3vw; cursor: pointer; color: var(--text);
+}
+.editor-name { min-width: 9vw; font-size: .9vw; }
 .editor-url {
-  flex: 1; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  flex: 1; color: var(--muted); font-size: .85vw;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.editor-name:hover, .editor-url:hover { background: rgba(255, 255, 255, .06); }
+.todo-input.inline { width: 12vw; padding: .15vw .4vw; font-size: .85vw; }
 .editor-row.pinned { opacity: .7; }
 .editor-pin { color: var(--muted); font-size: .75vw; }
 .mini-btn {
@@ -244,3 +258,19 @@ kbd {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .chip.danger { color: var(--accent2); border-color: rgba(255, 46, 166, .45); }
+
+/* selector de iconos */
+.picker { display: flex; flex-direction: column; gap: .8vw; }
+.picker-grid {
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: .5vw;
+  max-height: 24vw; overflow-y: auto;
+}
+.picker-item {
+  aspect-ratio: 1; display: grid; place-items: center;
+  background: #0a0d11; border: 1px solid var(--line-soft);
+  border-radius: .5vw; cursor: pointer; color: #cfcaf2;
+}
+.picker-item:hover, .picker-item.on {
+  border-color: var(--accent); box-shadow: 0 0 .5vw rgba(0, 240, 255, .3);
+}
+.picker-item .icon { width: 1.8vw; height: 1.8vw; }

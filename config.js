@@ -1,21 +1,21 @@
 export const config = {
   shortcuts: [
-    { id: "youtube", icon: "▶️", label: "YouTube", type: "url", url: "https://youtube.com" },
-    { id: "google", icon: "🔍", label: "Google", type: "url", url: "https://google.com" },
-    { id: "drive", icon: "💾", label: "Drive", type: "url", url: "https://drive.google.com" },
-    { id: "gmail", icon: "✉️", label: "Gmail", type: "url", url: "https://mail.google.com" },
-    { id: "calendar", icon: "📅", label: "Calendar", type: "url", url: "https://calendar.google.com" },
-    { id: "whatsapp", icon: "💬", label: "WhatsApp", type: "url", url: "https://web.whatsapp.com" },
-    { id: "telegram", icon: "✈️", label: "Telegram", type: "url", url: "https://web.telegram.org" },
+    { id: "youtube", label: "YouTube", type: "url", url: "https://youtube.com" },
+    { id: "google", label: "Google", type: "url", url: "https://google.com" },
+    { id: "drive", label: "Drive", type: "url", url: "https://drive.google.com" },
+    { id: "gmail", label: "Gmail", type: "url", url: "https://mail.google.com" },
+    { id: "calendar", label: "Calendar", type: "url", url: "https://calendar.google.com" },
+    { id: "whatsapp", label: "WhatsApp", type: "url", url: "https://web.whatsapp.com" },
+    { id: "telegram", label: "Telegram", type: "url", url: "https://web.telegram.org" },
     {
-      id: "apps", glyph: "apps", label: "Apps", type: "folder",
+      id: "apps", icon: "lucide:layout-grid", label: "Apps", type: "folder",
       children: [
-        { id: "notes", glyph: "notes", label: "Notas", type: "panel", panel: "notes" },
-        { id: "todo", glyph: "todo", label: "To-do", type: "panel", panel: "todo" },
-        { id: "weather", glyph: "weather", label: "Clima", type: "panel", panel: "weather" },
+        { id: "notes", icon: "lucide:notebook-pen", label: "Notas", type: "panel", panel: "notes" },
+        { id: "todo", icon: "lucide:list-checks", label: "To-do", type: "panel", panel: "todo" },
+        { id: "weather", icon: "lucide:cloud-sun", label: "Clima", type: "panel", panel: "weather" },
       ],
     },
-    { id: "add", glyph: "add", label: "Añadir atajo", type: "action", action: "add" },
+    { id: "add", icon: "lucide:plus", label: "Añadir atajo", type: "action", action: "add" },
   ],
 
   searchEngines: [

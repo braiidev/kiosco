@@ -9,6 +9,7 @@ import {
   normalizeShortcuts, addShortcut, removeShortcut, moveShortcut, updateShortcut,
 } from "./lib/shortcuts.js";
 import { mergeSettings, cssVars } from "./lib/settings.js";
+import { ICON_SETS, KNOWN_ICONS, guessIcon, iconUrl, filterCatalog } from "./lib/icons.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
@@ -36,39 +37,81 @@ function el(tag, className, text) {
   return node;
 }
 
-const GLYPHS = {
-  apps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>',
-  add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
-  notes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19h4L19 9l-4-4L5 15v4Z"/><path d="M13 7l4 4"/></svg>',
-  todo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7l2 2 3-4M4 15l2 2 3-4"/><path d="M13 8h7M13 16h7"/></svg>',
-  weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="3"/><path d="M9 3v1M3 9h1M5 5l.7.7M13 5l-.7.7"/><path d="M8 19h9a3 3 0 0 0 0-6 4 4 0 0 0-7.6 1"/></svg>',
-};
+const CATALOG_KEY = "kiosco.iconCatalog";
+const CATALOG_TTL = 7 * 24 * 60 * 60 * 1000;
 
-function faviconUrl(item) {
-  if (item.favicon) return item.favicon;
-  if (item.type !== "url") return null;
-  try {
-    return new URL(item.url).origin + "/favicon.ico";
-  } catch {
-    return null;
+function iconByName(name) {
+  const span = el("span", "icon");
+  const url = iconUrl(name);
+  if (!url) {
+    span.textContent = "•";
+    return span;
   }
+  span.style.setProperty("--icon-url", `url("${url}")`);
+  span.title = name;
+  return span;
 }
 
 function iconNode(item) {
-  if (item.glyph && GLYPHS[item.glyph]) {
-    const span = el("span", "icon");
-    span.innerHTML = GLYPHS[item.glyph];
-    return span;
+  return iconByName(guessIcon(item));
+}
+
+async function loadCatalog() {
+  const cached = store.get(CATALOG_KEY);
+  if (cached?.names?.length && Date.now() - cached.at < CATALOG_TTL) return cached.names;
+
+  const names = [];
+  for (const prefix of ICON_SETS) {
+    try {
+      const res = await fetch(`https://api.iconify.design/collection?prefix=${prefix}`);
+      const data = await res.json();
+      const list = Object.values(data.categories ?? {}).flat();
+      names.push(...[...(data.uncategorized ?? []), ...list].map((name) => `${prefix}:${name}`));
+    } catch {
+      /* sin red: queda el fallback */
+    }
   }
-  const url = faviconUrl(item);
-  if (url) {
-    const img = el("img", "favicon");
-    img.src = url;
-    img.alt = "";
-    img.addEventListener("error", () => img.replaceWith(el("span", "icon", item.icon ?? "•")), { once: true });
-    return img;
+  const unique = [...new Set(names)];
+  if (unique.length) store.set(CATALOG_KEY, { at: Date.now(), names: unique });
+  return unique.length ? unique : KNOWN_ICONS;
+}
+
+function openIconPicker(current, onPick) {
+  const wrap = el("div", "picker");
+  const filter = el("input", "todo-input");
+  filter.placeholder = "Filtrar iconos…";
+  const grid = el("div", "picker-grid");
+  let names = KNOWN_ICONS;
+
+  function renderGrid() {
+    const matches = filterCatalog(names, filter.value).slice(0, 60);
+    grid.replaceChildren(...matches.map((name) => {
+      const btn = el("button", "picker-item" + (name === current ? " on" : ""));
+      btn.type = "button";
+      btn.title = name;
+      btn.append(iconByName(name));
+      btn.addEventListener("click", () => onPick(name));
+      return btn;
+    }));
+    if (!matches.length) grid.append(el("p", "pending", "Sin resultados"));
   }
-  return el("span", "icon", item.icon ?? "•");
+
+  filter.addEventListener("input", renderGrid);
+  filter.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const first = filterCatalog(names, filter.value)[0];
+    if (first) onPick(first);
+  });
+
+  wrap.append(filter, grid);
+  showOverlay(panel("Elegir icono", wrap));
+  filter.focus();
+  renderGrid();
+
+  loadCatalog().then((list) => {
+    names = list;
+    renderGrid();
+  });
 }
 
 /* ---------- overlay ---------- */
@@ -187,7 +230,6 @@ function openEditor() {
   const url = el("input", "todo-input");
   const submit = el("button", "chip on", "Agregar");
   const reset = el("button", "chip", "Restablecer");
-  let editingId = null;
 
   label.placeholder = "Nombre";
   url.placeholder = "https://…";
@@ -202,19 +244,38 @@ function openEditor() {
     renderList();
   }
 
-  function startEdit(item) {
-    editingId = item.id;
-    label.value = item.label;
-    url.value = item.url ?? "";
-    submit.textContent = "Guardar";
-    label.focus();
-  }
+  function inlineEdit(node, item, field) {
+    const input = el("input", "todo-input inline");
+    input.value = item[field] ?? "";
+    node.replaceWith(input);
+    input.focus();
+    input.select();
 
-  function cancelEdit() {
-    editingId = null;
-    label.value = "";
-    url.value = "";
-    submit.textContent = "Agregar";
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true;
+      const value = input.value.trim();
+      if (save && value && value !== (item[field] ?? "")) {
+        shortcuts = updateShortcut(shortcuts, item.id, { [field]: value });
+        store.set("kiosco.shortcuts", shortcuts);
+        node.textContent = value;
+        render();
+      }
+      input.replaceWith(node);
+    };
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        finish(true);
+      }
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        finish(false);
+      }
+    });
+    input.addEventListener("blur", () => finish(true));
   }
 
   function renderList() {
@@ -222,25 +283,41 @@ function openEditor() {
     for (const item of shortcuts) {
       const isPinned = pinned.includes(item.id);
       const row = el("div", "editor-row" + (isPinned ? " pinned" : ""));
-      row.append(
-        iconNode(item),
-        el("span", "editor-name", item.label),
-        el("span", "editor-url", item.url ?? item.type),
-      );
+
+      const iconBtn = el("button", "editor-icon");
+      iconBtn.type = "button";
+      iconBtn.append(iconNode(item));
+      if (!isPinned) {
+        iconBtn.title = "Cambiar icono";
+        iconBtn.addEventListener("click", () => openIconPicker(guessIcon(item), (name) => {
+          shortcuts = updateShortcut(shortcuts, item.id, { icon: name });
+          store.set("kiosco.shortcuts", shortcuts);
+          render();
+          openEditor();
+        }));
+      }
+
+      const nameBtn = el("button", "editor-name", item.label);
+      nameBtn.type = "button";
+      if (!isPinned) nameBtn.addEventListener("click", () => inlineEdit(nameBtn, item, "label"));
+
+      const urlBtn = el("button", "editor-url", item.url ?? item.type);
+      urlBtn.type = "button";
+      if (!isPinned && item.type === "url") urlBtn.addEventListener("click", () => inlineEdit(urlBtn, item, "url"));
+
+      row.append(iconBtn, nameBtn, urlBtn);
 
       if (isPinned) {
         row.append(el("span", "editor-pin", "fijo"));
       } else {
         const up = el("button", "mini-btn", "←");
         const down = el("button", "mini-btn", "→");
-        const edit = el("button", "mini-btn", "✎");
         const del = el("button", "mini-btn danger", "×");
-        for (const b of [up, down, edit, del]) b.type = "button";
+        for (const b of [up, down, del]) b.type = "button";
         up.addEventListener("click", () => { shortcuts = moveShortcut(shortcuts, item.id, -1, pinned); saveShortcuts(); });
         down.addEventListener("click", () => { shortcuts = moveShortcut(shortcuts, item.id, 1, pinned); saveShortcuts(); });
-        edit.addEventListener("click", () => startEdit(item));
         del.addEventListener("click", () => { shortcuts = removeShortcut(shortcuts, item.id, pinned); saveShortcuts(); });
-        row.append(up, down, edit, del);
+        row.append(up, down, del);
       }
       frag.append(row);
     }
@@ -250,28 +327,23 @@ function openEditor() {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const name = label.value.trim();
-    if (!name) return;
     const target = url.value.trim();
-
-    if (editingId) {
-      const patch = { label: name };
-      if (target) patch.url = target;
-      shortcuts = updateShortcut(shortcuts, editingId, patch);
-      cancelEdit();
-    } else {
-      if (!target) return;
-      shortcuts = addShortcut(shortcuts, {
-        id: "s-" + Date.now(), label: name, icon: "↗", type: "url", url: target,
-      }, pinned);
-    }
+    if (!name || !target) return;
+    shortcuts = addShortcut(shortcuts, {
+      id: "s-" + Date.now(), label: name, type: "url", url: target,
+    }, pinned);
+    label.value = "";
+    url.value = "";
     saveShortcuts();
   });
 
   reset.addEventListener("click", () => {
     store.remove("kiosco.shortcuts");
     shortcuts = config.shortcuts;
-    cancelEdit();
-    saveShortcuts();
+    focus = 0;
+    page = 0;
+    render();
+    renderList();
   });
 
   form.append(label, url, submit, reset);

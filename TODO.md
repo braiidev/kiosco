@@ -89,12 +89,13 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ✅ A7 | Edición de accesos | agregar/quitar/mover/editar persistido | `node --test tests/shortcuts.test.mjs && bash tests/smoke.sh` | PASS: 5/5 shortcuts · SMOKE PASS |
 | ✅ A8 | Búsqueda multi-motor | URL correcta con escape y motor persistido | `node --test tests/search.test.mjs && bash tests/smoke.sh` | PASS: 3/3 search · SMOKE PASS |
 | ✅ A9 | Ajustes con tabs | merge de overrides, reset y persistencia | `node --test tests/settings.test.mjs && bash tests/smoke.sh` | PASS: 3/3 settings · SMOKE PASS |
+| ✅ A10 | Iconos CDN + editor inline | deducción por nombre, picker filtrable y edición inline | `node --test tests/icons.test.mjs && bash tests/smoke.sh` | PASS: 7/7 icons · SMOKE PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
 ## Siguientes
 - DEUDA A8: cambiar motor de búsqueda sin mouse. Resuelto en A9: select nativo en Ajustes > Búsqueda. Opciones pendientes: (a) atajo `S` para ciclar motores desde el rail, (b) agregar/quitar motores con `{q}` en Ajustes, (c) gestión de motores en el editor (`E`), (d) dropdown navegable con flechas al enfocar la barra con `/`.
-- DEUDA: editor de accesos no navegable con teclado (flechas + Enter para mover/editar/borrar/agregar); hoy exige mouse.
+- DEUDA: editor de accesos sin navegación por teclado (las filas inline se activan con mouse); falta flechas + Enter.
 - ARREGLAR PARPADEO DE ICONOS DE CARDS (al navegar con flechas se re-renderiza el rail y los favicons parpadean; pendiente de indicación del usuario).
 - PWA + service worker para offline total.
 - Script de auto-start kiosko (`chromium --kiosk --noerrdialogs`).
@@ -111,3 +112,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-5 — Postergar A3 (clima) al final a pedido del usuario — costo 0 (reordenamiento) — aprobado: sí.
 - OC-6 — Favicons reales con fallback, glifos SVG para apps internas y cards del rail más altas (fix de proporción) — costo 0 (sin átomo nuevo) — aprobado: sí.
 - OC-7 — Filtro (Todas/Pendientes/Hechas) dentro de A5 — costo 0 (mismo átomo) — aprobado: sí.
+- OC-8 — Iconos desde CDN (Iconify) con deducción por nombre + picker cacheado + edición inline (icono/nombre/url) — +1 átomo (A10) — aprobado: sí.
