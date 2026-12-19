@@ -65,3 +65,13 @@ Checklist de referencia: a11y, performance, seguridad, UX/teclado, calidad de c�
 3. Template inválido en UI.
 4. Responsive vertical (`clamp` + `max-height` en paneles).
 5. README/start + limpiar historial.
+
+## Contraste con Front-End Checklist + W3C (agregado)
+
+Se bajó la checklist pública con `curl` (la búsqueda web del entorno no tenía saldo) y se validó el HTML
+con la API del validador W3C:
+
+- `index.html` y `styleguide.html`: **sin errores** tras corregir `aria-label` en `#history` (faltaba `role="group"`).
+- Aplican y faltan: favicons multi-dispositivo, `<noscript>` fallback, manifest/PWA (ya en roadmap),
+  `type="search"` en el buscador.
+- No aplican (kiosk local, sin backend ni deploy público): SRI, CSP/HTTPS de servidor, SEO avanzado, i18n.
