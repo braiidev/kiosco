@@ -103,7 +103,8 @@ try {
   await page.keyboard.press("Escape");
   s = await active();
   check("Esc desde el picker vuelve a Ajustes", !s.overlayHidden && s.overlayTitle === "Ajustes", `overlay="${s.overlayTitle}" hidden=${s.overlayHidden}`);
-  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape"); // col2 → col1
+  await page.keyboard.press("Escape"); // cierra
   s = await active();
   check("Esc desde Ajustes cierra el overlay", s.overlayHidden, `hidden=${s.overlayHidden}`);
 
@@ -215,7 +216,8 @@ try {
   check("el switch cambia con Enter sin perder el foco", switchState.focused && switchState.checked !== checkedBefore, `${checkedBefore}→${switchState.checked}`);
   await page.keyboard.press("Enter");
 
-  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape"); // col2 → col1
+  await page.keyboard.press("Escape"); // cierra
   await page.keyboard.press("e");
   const eView = await page.evaluate(() => ({
     title: document.querySelector("#overlay h2")?.textContent,
@@ -286,10 +288,11 @@ try {
   check("Historial: el botón limpiar vacía la lista", histEmpty === 0, String(histEmpty));
 
   // N · A29 Clima: loader/✓ y error visible.
-  await reset();
   await page.route("**/api.open-meteo.com/**", (route) => route.abort());
+  await reset();
   await page.keyboard.press("w");
   await page.waitForSelector(".weather-app");
+  await page.waitForTimeout(300); // que termine el fetch del boot
   const refreshBtn = page.locator(".weather-app button.btn--chip");
   await refreshBtn.click();
   await page.waitForFunction(() => document.querySelector(".weather-app button.btn--chip")?.textContent === "Refrescar");
@@ -344,6 +347,28 @@ try {
     return items.indexOf(document.activeElement) === items.length - 1;
   });
   check("↓ recorre toda la columna 2 sin saltar a la columna 1", !leftColumn && atBottom, `leftColumn=${leftColumn} atBottom=${atBottom}`);
+
+  // Q · A31: regla única de Ajustes (1–5, Enter entra, Esc vuelve).
+  await reset();
+  await openSettings();
+  await page.locator(".settings-content select").first().focus();
+  await page.keyboard.press("2");
+  const tabState = await page.evaluate(() => ({
+    on: document.querySelector(".settings-nav .tab.on")?.textContent,
+    focused: document.activeElement?.classList.contains("tab"),
+  }));
+  check("1–5 cambia de sección aunque el foco esté en un select", tabState.on?.includes("Accesos") && tabState.focused, JSON.stringify(tabState));
+
+  await page.locator(".settings-nav .tab", { hasText: "Búsqueda" }).focus();
+  await page.keyboard.press("Enter");
+  const entered = await page.evaluate(() => Boolean(document.activeElement?.closest(".settings-content")));
+  check("Enter en una tab entra al primer control de la columna 2", entered);
+
+  await page.keyboard.press("Escape");
+  const backToTab = await page.evaluate(() =>
+    document.activeElement?.classList.contains("tab")
+    && document.activeElement === document.querySelector(".settings-nav .tab.on"));
+  check("Esc desde la columna 2 vuelve a la tab activa", backToTab);
 } finally {
   await browser?.close();
   server.kill();

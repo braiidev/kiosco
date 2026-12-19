@@ -827,7 +827,7 @@ function openSettings(tab = "appearance") {
   content.setAttribute("role", "tabpanel");
   content.tabIndex = -1;
   const main = el("div", "settings-main");
-  main.append(content, el("p", "overlay-hints", "1–5 secciones · ← → tabs · ↑ ↓ controles · Esc cerrar"));
+  main.append(content, el("p", "overlay-hints", "1–5 o ↑↓ sección · Enter entra · Esc vuelve/cierra"));
   const body = el("div", "settings-body");
   body.append(nav, main);
   box.append(head, body);
@@ -1196,10 +1196,24 @@ function openSettings(tab = "appearance") {
     b.setAttribute("role", "tab");
     b.setAttribute("aria-controls", content.id);
     b.append(el("span", "tab-key", String(i + 1)), label);
-    b.addEventListener("click", () => selectTab(id));
+    let viaEnter = false;
+    b.addEventListener("keydown", (e) => { if (e.key === "Enter") viaEnter = true; });
+    b.addEventListener("blur", () => { viaEnter = false; });
+    b.addEventListener("click", () => {
+      const enter = viaEnter;
+      viaEnter = false;
+      selectTab(id);
+      if (enter) focusFirstInContent();
+    });
     nav.append(b);
     tabButtons.set(id, b);
   });
+
+  function focusFirstInContent() {
+    const first = focusables(content)[0];
+    if (first) first.focus();
+    else content.focus();
+  }
 
   function selectTab(id) {
     tab = id;
@@ -1215,7 +1229,8 @@ function openSettings(tab = "appearance") {
   }
 
   box.addEventListener("keydown", (e) => {
-    if (e.target.matches("input, textarea, select, [contenteditable]")) return;
+    if (e.target.matches("textarea, [contenteditable]")) return;
+    if (e.target.matches("input") && !["range", "color", "checkbox", "radio"].includes(e.target.type)) return;
     const n = Number(e.key);
     if (!Number.isInteger(n) || n < 1 || n > TABS.length) return;
     e.preventDefault();
@@ -1255,6 +1270,10 @@ weatherEl.addEventListener("keydown", (e) => {
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
+    if (!overlay.hidden && document.activeElement?.closest?.(".settings-content")) {
+      overlay.querySelector(".settings-nav .tab.on")?.focus();
+      return;
+    }
     if (e.target.matches?.("input, textarea, select, [contenteditable]")) {
       const field = e.target;
       const box = field.closest(".panel");

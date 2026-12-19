@@ -110,7 +110,8 @@ Estilo: tokens en `css/styles.css` + muestrario en `styleguide.html`.
 | ✅ A28 | Rediseño de Ajustes | nav lateral, secciones, switches, sliders con valor, foco preservado | `bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: STYLE PASS · SMOKE PASS · UX PASS |
 | ✅ A29 | Paneles de apps | To-do editable, Historial listbox + ×/limpiar, Clima busy/error, × de cierre | `node --test tests/todo.test.mjs && bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: 6/6 todo · STYLE PASS · SMOKE PASS · UX PASS |
 | ✅ A30 | Fixes UX: Ajustes estable + columna | altura fija entre secciones, ↓ no salta de columna, X en To-do, loader del clima | `node --test tests/todo.test.mjs && bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: 6/6 todo · STYLE PASS · SMOKE PASS · UX PASS |
-| A31 | Picker de iconos | loading, foco preservado, más con teclado, preview | pendiente |
+| ✅ A31 | Navegación unificada de Ajustes | 1–5 siempre, Enter entra a col2, Esc vuelve a col1 | `node --test tests/spatial.test.mjs tests/nav.test.mjs && bash tests/smoke.sh && npm run ux` | PASS: 13/13 · SMOKE PASS · UX PASS |
+| A32 | Picker de iconos | loading, foco preservado, más con teclado, preview | pendiente |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
@@ -160,3 +161,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-29 — Accesos: embeber la vista del editor (`E`) en Ajustes > Accesos y que `E` abra esa sección como `S` abre Búsqueda — costo 0 (mismo átomo A28) — aprobado: sí.
 - OC-30 — Overflow y scrollbars propias del tema (sin barras nativas) + espaciado consistente en paneles — costo 0 (mismo átomo A28) — aprobado: sí.
 - OC-31 — Ajustes con ancho/alto fijos entre secciones, navegación vertical que no abandona la columna 2, `X` además de `Supr` en To-do y loader del clima sin el texto "Actualizando…" — +1 átomo (A30) — aprobado: sí.
+- OC-32 — Regla única de navegación en Ajustes: `1–5` selecciona sección siempre (salvo edición de texto), `Enter` entra al primer control de la columna 2 y `Esc` vuelve a la tab activa antes de cerrar — +1 átomo (A31) — aprobado: sí.

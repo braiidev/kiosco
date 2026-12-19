@@ -144,3 +144,6 @@ con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
   de contenido `↑/↓` quedan en esa columna (y atraviesan selects/ranges, que conservan `←/→` para
   editar); To-do borra con `X` o `Supr`; el clima muestra `...` mientras carga, sin el texto
   "Actualizando…".
+- **A31** (UX 3): regla única en Ajustes: `1–5` selecciona sección salvo edición de texto, `Enter`
+  en una tab entra al primer control de la columna 2 y `Esc` desde la columna 2 vuelve a la tab
+  activa (el segundo `Esc` cierra).
