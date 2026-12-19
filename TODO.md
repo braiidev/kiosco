@@ -81,7 +81,7 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | # | Átomo | Criterio | Comando | PASS |
 |---|-------|----------|---------|------|
 | ✅ A1 | Shell + rail paginado + config | shell con ids, sintaxis y pager correctos | `node --test tests/pager.test.mjs && bash tests/smoke.sh` | PASS: 3/3 tests · SMOKE PASS |
-| A2 | Reloj + fecha | hora local HH:MM y fecha es-AR formateadas | `node --test tests/format.test.mjs` | pendiente |
+| ✅ A2 | Reloj + fecha | hora local HH:MM y fecha es-AR formateadas | `node --test tests/format.test.mjs && bash tests/smoke.sh` | PASS: 3/3 format · SMOKE PASS |
 | A3 | Clima + caché | parseo y fallback a caché sin red | `node --test tests/weather.test.mjs` | pendiente |
 | A4 | Carpeta Apps + Notas | folder abre overlay y Notas guarda texto | `node --test tests/store.test.mjs && bash tests/smoke.sh` | pendiente |
 | A5 | To-do | agregar/toggle/borrar sin duplicados | `node --test tests/todo.test.mjs` | pendiente |

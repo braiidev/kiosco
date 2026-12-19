@@ -1,8 +1,11 @@
 import { config } from "../config.js";
 import { pageCount, pageSlice } from "./lib/pager.js";
+import { formatTime, formatDate } from "./lib/format.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
+const clock = document.querySelector("#clock");
+const dateEl = document.querySelector("#date");
 const perPage = config.layout.columns * config.layout.rows;
 const page = 0;
 
@@ -42,5 +45,14 @@ function render() {
 
 rail.style.gridTemplateColumns = `repeat(${config.layout.columns}, 1fr)`;
 rail.style.gridTemplateRows = `repeat(${config.layout.rows}, 1fr)`;
+
+function tick() {
+  const now = new Date();
+  clock.textContent = formatTime(now);
+  dateEl.textContent = formatDate(now);
+}
+
+tick();
+setInterval(tick, 1000);
 
 render();
