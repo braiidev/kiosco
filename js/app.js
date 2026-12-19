@@ -4,7 +4,7 @@ import { formatTime, formatDate } from "./lib/format.js";
 import { createStore } from "./lib/store.js";
 import { normalizeTodo, addTodo, toggleTodo, removeTodo, filterTodo } from "./lib/todo.js";
 import { moveFocus, pageFor } from "./lib/nav.js";
-import { buildUrl, engineById } from "./lib/search.js";
+import { buildUrl, engineById, cycleEngine, normalizeEngines, addEngine, removeEngine, moveEngine, updateEngine, isValidTemplate } from "./lib/search.js";
 import {
   normalizeShortcuts, addShortcut, removeShortcut, moveShortcut, updateShortcut,
 } from "./lib/shortcuts.js";
@@ -22,6 +22,7 @@ const gear = document.querySelector("#gear");
 const pinned = config.pinned ?? [];
 const store = createStore();
 let shortcuts = normalizeShortcuts(store.get("kiosco.shortcuts")) ?? config.shortcuts;
+let engines = normalizeEngines(store.get("kiosco.searchEngines")) ?? config.searchEngines;
 let settings = mergeSettings(
   { theme: config.theme, layout: config.layout },
   store.get("kiosco.settings", {}),
@@ -54,6 +55,37 @@ function iconByName(name) {
 
 function iconNode(item) {
   return iconByName(guessIcon(item));
+}
+
+function inlineEdit(node, value, onSave) {
+  const input = el("input", "todo-input inline");
+  input.value = value ?? "";
+  node.replaceWith(input);
+  input.focus();
+  input.select();
+
+  let done = false;
+  const finish = (save) => {
+    if (done) return;
+    done = true;
+    const next = input.value.trim();
+    input.replaceWith(node);
+    if (!save || !next || next === value) return;
+    node.textContent = next;
+    onSave(next);
+  };
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      finish(true);
+    }
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      finish(false);
+    }
+  });
+  input.addEventListener("blur", () => finish(true));
 }
 
 async function loadCatalog() {
@@ -244,40 +276,6 @@ function openEditor() {
     renderList();
   }
 
-  function inlineEdit(node, item, field) {
-    const input = el("input", "todo-input inline");
-    input.value = item[field] ?? "";
-    node.replaceWith(input);
-    input.focus();
-    input.select();
-
-    let done = false;
-    const finish = (save) => {
-      if (done) return;
-      done = true;
-      const value = input.value.trim();
-      if (save && value && value !== (item[field] ?? "")) {
-        shortcuts = updateShortcut(shortcuts, item.id, { [field]: value });
-        store.set("kiosco.shortcuts", shortcuts);
-        node.textContent = value;
-        render();
-      }
-      input.replaceWith(node);
-    };
-
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        finish(true);
-      }
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        finish(false);
-      }
-    });
-    input.addEventListener("blur", () => finish(true));
-  }
-
   function renderList() {
     const frag = document.createDocumentFragment();
     for (const item of shortcuts) {
@@ -299,11 +297,19 @@ function openEditor() {
 
       const nameBtn = el("button", "editor-name", item.label);
       nameBtn.type = "button";
-      if (!isPinned) nameBtn.addEventListener("click", () => inlineEdit(nameBtn, item, "label"));
+      if (!isPinned) nameBtn.addEventListener("click", () => inlineEdit(nameBtn, item.label, (value) => {
+        shortcuts = updateShortcut(shortcuts, item.id, { label: value });
+        store.set("kiosco.shortcuts", shortcuts);
+        render();
+      }));
 
       const urlBtn = el("button", "editor-url", item.url ?? item.type);
       urlBtn.type = "button";
-      if (!isPinned && item.type === "url") urlBtn.addEventListener("click", () => inlineEdit(urlBtn, item, "url"));
+      if (!isPinned && item.type === "url") urlBtn.addEventListener("click", () => inlineEdit(urlBtn, item.url ?? "", (value) => {
+        shortcuts = updateShortcut(shortcuts, item.id, { url: value });
+        store.set("kiosco.shortcuts", shortcuts);
+        render();
+      }));
 
       row.append(iconBtn, nameBtn, urlBtn);
 
@@ -483,24 +489,85 @@ function openSettings(tab = "appearance") {
     search() {
       const wrap = el("div", "settings-rows");
       const sel = el("select", "todo-input slim");
-      for (const eng of config.searchEngines) {
-        const opt = document.createElement("option");
-        opt.value = eng.id;
-        opt.textContent = eng.label;
-        sel.append(opt);
-      }
-      sel.value = engineSelect.value;
       sel.addEventListener("change", () => {
         engineSelect.value = sel.value;
         store.set("kiosco.engine", sel.value);
       });
-      wrap.append(settingRow("Motor por defecto", sel));
+      wrap.append(settingRow("Motor activo", sel));
 
-      for (const eng of config.searchEngines) {
-        const row = el("div", "settings-row");
-        row.append(el("span", null, eng.label), el("span", "engine-template", eng.template));
-        wrap.append(row);
-      }
+      const list = el("div", "editor-list");
+      const renderEngines = () => {
+        const frag = document.createDocumentFragment();
+        for (const eng of engines) {
+          const row = el("div", "editor-row");
+
+          const name = el("button", "editor-name", eng.label);
+          name.type = "button";
+          name.addEventListener("click", () => inlineEdit(name, eng.label, (value) => {
+            engines = updateEngine(engines, eng.id, { label: value });
+            saveEngines();
+          }));
+
+          const tpl = el("button", "editor-url", eng.template);
+          tpl.type = "button";
+          tpl.addEventListener("click", () => inlineEdit(tpl, eng.template, (value) => {
+            if (!isValidTemplate(value)) return;
+            engines = updateEngine(engines, eng.id, { template: value });
+            saveEngines();
+          }));
+
+          const up = el("button", "mini-btn", "←");
+          const down = el("button", "mini-btn", "→");
+          const del = el("button", "mini-btn danger", "×");
+          for (const b of [up, down, del]) b.type = "button";
+          del.disabled = engines.length <= 1;
+          up.addEventListener("click", () => { engines = moveEngine(engines, eng.id, -1); saveEngines(); renderEngines(); });
+          down.addEventListener("click", () => { engines = moveEngine(engines, eng.id, 1); saveEngines(); renderEngines(); });
+          del.addEventListener("click", () => { engines = removeEngine(engines, eng.id); saveEngines(); renderEngines(); });
+
+          row.append(name, tpl, up, down, del);
+          frag.append(row);
+        }
+        list.replaceChildren(frag);
+
+        sel.replaceChildren(...engines.map((eng) => {
+          const opt = document.createElement("option");
+          opt.value = eng.id;
+          opt.textContent = eng.label;
+          return opt;
+        }));
+        sel.value = engineSelect.value;
+      };
+
+      const form = el("form", "editor-form");
+      const label = el("input", "todo-input");
+      label.placeholder = "Nombre";
+      const tpl = el("input", "todo-input");
+      tpl.placeholder = "https://…/search?q={q}";
+      const add = el("button", "chip on", "Agregar");
+      add.type = "submit";
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const next = addEngine(engines, { label: label.value, template: tpl.value });
+        if (next === engines) return;
+        engines = next;
+        saveEngines();
+        label.value = "";
+        tpl.value = "";
+        renderEngines();
+      });
+
+      const reset = el("button", "chip", "Restablecer motores");
+      reset.type = "button";
+      reset.addEventListener("click", () => {
+        store.remove("kiosco.searchEngines");
+        engines = config.searchEngines;
+        saveEngines();
+        openSettings("search");
+      });
+
+      wrap.append(list, form, reset);
+      renderEngines();
       return wrap;
     },
 
@@ -552,6 +619,11 @@ gear.addEventListener("click", () => openSettings());
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
+    if (e.target.matches?.("input, textarea, select, [contenteditable]")) {
+      e.target.blur();
+      focusTile();
+      return;
+    }
     closeOverlay();
     return;
   }
@@ -570,6 +642,11 @@ document.addEventListener("keydown", (e) => {
 
   if (e.key === "g" || e.key === "G") {
     openSettings();
+    return;
+  }
+
+  if (e.key === "s" || e.key === "S") {
+    openSettings("search");
     return;
   }
 
@@ -636,16 +713,31 @@ function toggleFullscreen() {
   }
 }
 
-function initSearch() {
-  for (const eng of config.searchEngines) {
+function renderEngineSelect() {
+  const current = engineSelect.value || store.get("kiosco.engine", config.defaultEngine);
+  engineSelect.replaceChildren(...engines.map((eng) => {
     const opt = document.createElement("option");
     opt.value = eng.id;
     opt.textContent = eng.label;
-    engineSelect.append(opt);
-  }
+    return opt;
+  }));
+  const resolved = engineById(engines, current, config.defaultEngine);
+  engineSelect.value = resolved ? resolved.id : "";
+}
 
+function saveEngines() {
+  store.set("kiosco.searchEngines", engines);
+  renderEngineSelect();
+  if (!engines.some((e) => e.id === engineSelect.value) && engines[0]) {
+    engineSelect.value = engines[0].id;
+    store.set("kiosco.engine", engines[0].id);
+  }
+}
+
+function initSearch() {
+  renderEngineSelect();
   const saved = engineById(
-    config.searchEngines,
+    engines,
     store.get("kiosco.engine", config.defaultEngine),
     config.defaultEngine,
   );
@@ -654,8 +746,16 @@ function initSearch() {
   engineSelect.addEventListener("change", () => store.set("kiosco.engine", engineSelect.value));
 
   searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const next = cycleEngine(engines, engineSelect.value, e.key === "ArrowDown" ? 1 : -1);
+      if (!next) return;
+      engineSelect.value = next;
+      store.set("kiosco.engine", next);
+      return;
+    }
     if (e.key !== "Enter") return;
-    const engine = engineById(config.searchEngines, engineSelect.value, config.defaultEngine);
+    const engine = engineById(engines, engineSelect.value, config.defaultEngine);
     const url = engine ? buildUrl(engine.template, searchInput.value) : null;
     if (url) window.location.href = url;
   });
