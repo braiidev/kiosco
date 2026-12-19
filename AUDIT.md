@@ -147,3 +147,7 @@ con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
 - **A31** (UX 3): regla única en Ajustes: `1–5` selecciona sección salvo edición de texto, `Enter`
   en una tab entra al primer control de la columna 2 y `Esc` desde la columna 2 vuelve a la tab
   activa (el segundo `Esc` cierra).
+- **A32** (UX 11, 12, 13): picker con loader shimmer, foco preservado al llegar el catálogo o cargar
+  más, "Mostrar más" alcanzable con `↓`/`Enter` y `Enter` en el filtro entra a la grilla (elegir
+  requiere `Enter` sobre el icono, con el nombre en la línea de conteo); `Esc` en To-do vuelve a
+  los filtros.

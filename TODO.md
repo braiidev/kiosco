@@ -111,7 +111,7 @@ Estilo: tokens en `css/styles.css` + muestrario en `styleguide.html`.
 | ✅ A29 | Paneles de apps | To-do editable, Historial listbox + ×/limpiar, Clima busy/error, × de cierre | `node --test tests/todo.test.mjs && bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: 6/6 todo · STYLE PASS · SMOKE PASS · UX PASS |
 | ✅ A30 | Fixes UX: Ajustes estable + columna | altura fija entre secciones, ↓ no salta de columna, X en To-do, loader del clima | `node --test tests/todo.test.mjs && bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: 6/6 todo · STYLE PASS · SMOKE PASS · UX PASS |
 | ✅ A31 | Navegación unificada de Ajustes | 1–5 siempre, Enter entra a col2, Esc vuelve a col1 | `node --test tests/spatial.test.mjs tests/nav.test.mjs && bash tests/smoke.sh && npm run ux` | PASS: 13/13 · SMOKE PASS · UX PASS |
-| A32 | Picker de iconos | loading, foco preservado, más con teclado, preview | pendiente |
+| ✅ A32 | Picker + Esc en To-do | loader shimmer, foco preservado, más con teclado, Enter seguro; Esc vuelve a filtros | `bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: STYLE PASS · SMOKE PASS · UX PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 

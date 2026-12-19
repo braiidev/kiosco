@@ -124,12 +124,20 @@ function openIconPicker(current, onPick) {
   const wrap = el("div", "picker");
   const filter = el("input", "field");
   filter.placeholder = "Filtrar iconos…";
+  filter.setAttribute("aria-label", "Filtrar iconos");
+  const status = el("div", "picker-status");
+  status.setAttribute("role", "status");
+  const spinner = el("span", "spinner");
+  spinner.setAttribute("aria-hidden", "true");
+  const statusText = el("span", null, "Cargando catálogo");
+  status.append(spinner, statusText);
   const grid = el("div", "picker-grid");
   grid.style.gridTemplateColumns = `repeat(${PICKER_COLS}, 1fr)`;
   const count = el("p", "form-caption", "");
   const more = el("button", "btn btn--chip", "Mostrar más");
   more.type = "button";
   let names = KNOWN_ICONS;
+  let matches = [];
   let limit = 60;
 
   const iconColor = encodeURIComponent(
@@ -144,8 +152,20 @@ function openIconPicker(current, onPick) {
     return img;
   }
 
+  function updateCaption(name) {
+    if (!matches.length) {
+      count.textContent = "";
+      return;
+    }
+    const visible = Math.min(limit, matches.length);
+    count.textContent = name ? `${name} · ${visible} de ${matches.length}` : `${visible} de ${matches.length}`;
+  }
+
   function renderGrid() {
-    const matches = filterCatalog(names, filter.value);
+    const focused = document.activeElement?.classList.contains("picker-item")
+      ? document.activeElement.title
+      : null;
+    matches = filterCatalog(names, filter.value);
     const visible = matches.slice(0, limit);
     grid.replaceChildren(...visible.map((name) => {
       const btn = el("button", "picker-item" + (name === current ? " on" : ""));
@@ -156,8 +176,12 @@ function openIconPicker(current, onPick) {
       return btn;
     }));
     if (!matches.length) grid.append(el("p", "pending", "Sin resultados"));
-    count.textContent = matches.length ? `${visible.length} de ${matches.length}` : "";
     more.hidden = matches.length <= limit;
+    updateCaption(focused);
+    if (focused) {
+      const again = [...grid.querySelectorAll(".picker-item")].find((b) => b.title === focused);
+      (again ?? grid.querySelector(".picker-item"))?.focus();
+    }
   }
 
   filter.addEventListener("input", () => {
@@ -165,33 +189,38 @@ function openIconPicker(current, onPick) {
     renderGrid();
   });
   filter.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      grid.querySelector(".picker-item")?.focus();
-      return;
-    }
-    if (e.key !== "Enter") return;
-    const first = filterCatalog(names, filter.value)[0];
-    if (first) onPick(first);
+    if (e.key !== "ArrowDown" && e.key !== "Enter") return;
+    e.preventDefault();
+    grid.querySelector(".picker-item")?.focus();
   });
   more.addEventListener("click", () => {
+    const before = Math.min(limit, matches.length);
     limit += 60;
     renderGrid();
+    grid.querySelectorAll(".picker-item")[before]?.focus();
+  });
+  more.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowUp") return;
+    e.preventDefault();
+    [...grid.querySelectorAll(".picker-item")].at(-1)?.focus();
+  });
+
+  grid.addEventListener("focusin", (e) => {
+    if (e.target.classList.contains("picker-item")) updateCaption(e.target.title);
   });
 
   grid.addEventListener("keydown", (e) => {
-    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+    if (!ARROW_KEYS.includes(e.key)) return;
+    e.preventDefault();
     const items = [...grid.querySelectorAll(".picker-item")];
     const i = items.indexOf(e.target);
     if (i === -1) return;
-    const cols = PICKER_COLS;
     const lengths = [];
-    for (let n = 0; n < items.length; n += cols) lengths.push(Math.min(cols, items.length - n));
-    const next = nextCell(lengths, Math.floor(i / cols), i % cols, e.key);
-    const target = items[next.r * cols + next.c];
-    if (!target) return;
-    e.preventDefault();
-    target.focus();
+    for (let n = 0; n < items.length; n += PICKER_COLS) lengths.push(Math.min(PICKER_COLS, items.length - n));
+    const next = nextCell(lengths, Math.floor(i / PICKER_COLS), i % PICKER_COLS, e.key);
+    const target = items[next.r * PICKER_COLS + next.c];
+    if (target && target !== e.target) target.focus();
+    else if (e.key === "ArrowDown" && !more.hidden) more.focus();
   });
 
   wrap.addEventListener("keydown", (e) => {
@@ -200,13 +229,19 @@ function openIconPicker(current, onPick) {
     closeOverlay();
   });
 
-  wrap.append(filter, grid, count, more);
-  showOverlay(panel("Elegir icono", wrap, "↓ entrar · flechas mover · Enter elegir · Esc volver"));
+  wrap.append(filter, status, grid, count, more);
+  showOverlay(panel("Elegir icono", wrap, "↓ o Enter entrar · flechas mover · Enter elegir · Esc volver"));
   filter.focus();
   renderGrid();
 
   loadCatalog().then((list) => {
     names = list;
+    if (list === KNOWN_ICONS) {
+      spinner.remove();
+      statusText.textContent = "Sin conexión · iconos básicos";
+    } else {
+      status.hidden = true;
+    }
     renderGrid();
   });
 }
@@ -1272,6 +1307,10 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (!overlay.hidden && document.activeElement?.closest?.(".settings-content")) {
       overlay.querySelector(".settings-nav .tab.on")?.focus();
+      return;
+    }
+    if (!overlay.hidden && document.activeElement?.closest?.(".todo-list")) {
+      (overlay.querySelector(".todo-filters .on") ?? overlay.querySelector(".todo-filters button"))?.focus();
       return;
     }
     if (e.target.matches?.("input, textarea, select, [contenteditable]")) {

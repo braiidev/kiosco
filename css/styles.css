@@ -573,6 +573,28 @@ kbd {
 .picker-icon.ready { opacity: 1; }
 .picker-grid .pending { grid-column: 1 / -1; }
 .picker .form-caption { margin-top: 0; text-align: center; }
+.picker-status {
+  position: relative; display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1) var(--space-3); overflow: hidden;
+  font-size: var(--text-xs); color: var(--color-muted);
+  border: 1px solid var(--color-line-soft); border-radius: var(--radius-pill);
+}
+.picker-status::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, var(--primary-soft), transparent);
+  animation: picker-shimmer 1.6s ease-in-out infinite;
+}
+.picker-status > * { position: relative; }
+.spinner {
+  width: var(--space-3); height: var(--space-3); flex: none; border-radius: 50%;
+  border: 1px solid var(--color-line); border-top-color: var(--color-primary);
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes picker-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner, .picker-status::before { animation: none; }
+}
 
 /* ---------- clima ---------- */
 .weather-app { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; }

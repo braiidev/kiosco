@@ -369,6 +369,59 @@ try {
     document.activeElement?.classList.contains("tab")
     && document.activeElement === document.querySelector(".settings-nav .tab.on"));
   check("Esc desde la columna 2 vuelve a la tab activa", backToTab);
+
+  // R · A32: Esc en To-do vuelve a filtros y después cierra.
+  await reset();
+  await page.locator(".tile", { hasText: "Apps" }).click();
+  await page.getByRole("button", { name: "To-do" }).click();
+  await page.locator(".todo-app input.field").fill("tarea esc");
+  await page.locator(".todo-app input.field").press("Enter");
+  await page.locator(".todo-item").first().focus();
+  await page.keyboard.press("Escape");
+  const todoEsc = await page.evaluate(() => ({
+    inFilters: Boolean(document.activeElement?.closest(".todo-filters")),
+    open: !document.querySelector("#overlay").hidden,
+  }));
+  await page.keyboard.press("Escape");
+  const todoClosed = await page.evaluate(() => ({
+    title: document.querySelector("#overlay h2")?.textContent,
+    hidden: document.querySelector("#overlay").hidden,
+  }));
+  check("Esc en To-do vuelve a filtros y después a la carpeta", todoEsc.inFilters && todoEsc.open && !todoClosed.hidden && todoClosed.title === "Apps", JSON.stringify({ todoEsc, todoClosed }));
+
+  // S · A32: picker con catálogo cacheado (sin red).
+  await reset();
+  await page.evaluate(() => localStorage.setItem("kiosco.iconCatalog", JSON.stringify({
+    at: Date.now(), names: Array.from({ length: 200 }, (_, i) => `lucide:test-${i}`),
+  })));
+  await page.keyboard.press("e");
+  await page.locator(".editor-row .btn--icon").first().click();
+  await page.waitForFunction(() => document.querySelectorAll(".picker-item").length === 60);
+  await page.locator(".picker input.field").focus();
+  await page.keyboard.press("Enter");
+  const pickerEnter = await page.evaluate(() => ({
+    inGrid: document.activeElement?.classList.contains("picker-item"),
+    open: !document.querySelector("#overlay").hidden,
+  }));
+  check("Picker: Enter en el filtro entra a la grilla sin elegir", pickerEnter.inGrid && pickerEnter.open, JSON.stringify(pickerEnter));
+
+  await page.locator(".picker-item").nth(59).focus();
+  await page.keyboard.press("ArrowDown");
+  const moreFocused = await page.evaluate(() => document.activeElement?.textContent === "Mostrar más");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelectorAll(".picker-item").length === 120);
+  const afterMore = await page.evaluate(() => {
+    const items = [...document.querySelectorAll(".picker-item")];
+    return { focused: items.indexOf(document.activeElement), total: items.length };
+  });
+  check("Picker: ↓ alcanza Mostrar más y Enter carga más", moreFocused && afterMore.total === 120 && afterMore.focused === 60, JSON.stringify({ moreFocused, ...afterMore }));
+
+  await page.keyboard.press("Enter");
+  const pickerPicked = await page.evaluate(() => ({
+    title: document.querySelector("#overlay h2")?.textContent,
+    hidden: document.querySelector("#overlay").hidden,
+  }));
+  check("Picker: Enter en un icono elige y vuelve a Ajustes", !pickerPicked.hidden && pickerPicked.title === "Ajustes", JSON.stringify(pickerPicked));
 } finally {
   await browser?.close();
   server.kill();
