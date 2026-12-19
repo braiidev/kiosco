@@ -156,3 +156,5 @@ con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
 - **A34**: cache de SVG de iconos en localStorage (offline y menos presión al CDN), CSS muerto
   removido (`.tabs`, `.settings-rows`, `.panel--lg`, `.panel--xl`, `.engine-template`) y fullscreen
   con Keyboard Lock: solo `F` togglea y `Esc` no hace nada dentro.
+- **A35**: `?lite=1` como override de sesión para diagnosticar rendimiento: fondo sin animar,
+  sin `backdrop-filter`, sin transiciones y sin glows/sombras grandes.

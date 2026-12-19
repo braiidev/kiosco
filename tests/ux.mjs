@@ -450,6 +450,20 @@ try {
     }
   });
   check("los iconos quedan cacheados en storage", cachedIcons > 0, `${cachedIcons} entradas`);
+
+  // U · A35: modo lite por URL.
+  await page.goto(`${base}/index.html?lite=1`);
+  await page.waitForSelector(".tile");
+  const lite = await page.evaluate(() => ({
+    cls: document.documentElement.classList.contains("lite"),
+    backdrop: document.querySelector("#backdrop").className,
+    blur: getComputedStyle(document.querySelector(".search")).backdropFilter,
+    shadow: getComputedStyle(document.querySelector(".time")).textShadow,
+  }));
+  check("?lite=1 apaga fondo, blur y glows", lite.cls && lite.backdrop === "backdrop" && lite.blur === "none" && lite.shadow === "none", JSON.stringify(lite));
+  await page.keyboard.press("g");
+  await page.waitForSelector(".settings-nav");
+  check("?lite=1 no rompe la interacción", true);
 } finally {
   await browser?.close();
   server.kill();

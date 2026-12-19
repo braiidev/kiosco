@@ -27,6 +27,8 @@ const weatherEl = document.querySelector("#weather");
 const backdrop = document.querySelector("#backdrop");
 const gear = document.querySelector("#gear");
 const pinned = config.pinned ?? [];
+const LITE = new URLSearchParams(location.search).get("lite") === "1";
+if (LITE) document.documentElement.classList.add("lite");
 const store = createStore();
 let shortcuts = normalizeShortcuts(store.get("kiosco.shortcuts")) ?? config.shortcuts;
 let engines = normalizeEngines(store.get("kiosco.searchEngines")) ?? config.searchEngines;
@@ -1800,7 +1802,7 @@ function setBackdrop(effect) {
   rainStop = null;
   backdrop.replaceChildren();
   backdrop.className = "backdrop";
-  const valid = normalizeEffect(effect);
+  const valid = LITE ? "none" : normalizeEffect(effect);
   if (valid !== "none") backdrop.classList.add(`backdrop--${valid}`);
   if (valid === "rain") rainStop = startRain(backdrop);
 }

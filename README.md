@@ -39,6 +39,7 @@ En To-do: `↑/↓` mover, `Enter` marcar, `E` editar, `X`/`Supr` borrar.
 ## Config
 
 - Defaults en `config.js` (accesos, motores, temas, layout, clima, fondos).
+- `index.html?lite=1`: override de sesión que apaga fondo animado, glass, animaciones y glows (diagnóstico de rendimiento).
 - Cambios desde la UI se guardan como override en `localStorage` (`kiosco.*`).
 - Cada panel de Ajustes tiene "Restablecer" para volver a los defaults.
 

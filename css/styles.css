@@ -534,6 +534,30 @@ kbd {
 ::-webkit-scrollbar-thumb:hover { background: var(--color-primary); }
 ::-webkit-scrollbar-corner { background: transparent; }
 
+/* ---------- modo lite (?lite=1) ---------- */
+.lite {
+  --glass-bg: var(--surface-1);
+  --glass-bg-strong: var(--surface-1);
+  --glass-tile-1: var(--surface-2);
+  --glass-tile-2: var(--surface-1);
+  --shadow-panel: none;
+  --shadow-tile-focus: none;
+  --shadow-soft-focus: none;
+  --shadow-inset: none;
+  --glow-secondary: none;
+}
+.lite *,
+.lite *::before,
+.lite *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.lite * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.lite .time { text-shadow: none; }
+
 @media (max-aspect-ratio: 4/5) {
   .panel--settings { width: 92vw; }
   .settings-body { flex-direction: column; }

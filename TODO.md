@@ -114,6 +114,7 @@ Estilo: tokens en `css/styles.css` + muestrario en `styleguide.html`.
 | ✅ A32 | Picker + Esc en To-do | loader shimmer, foco preservado, más con teclado, Enter seguro; Esc vuelve a filtros | `bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: STYLE PASS · SMOKE PASS · UX PASS |
 | ✅ A33 | Iconos sin martillar el CDN | tests herméticos (route al CDN) + lazy/async en previews | `bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: STYLE PASS · SMOKE PASS · UX PASS |
 | ✅ A34 | Iconos offline + limpieza + fullscreen | cache de SVG en storage, CSS muerto fuera, F único toggle | `node --test tests/iconcache.test.mjs && bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: 4/4 · STYLE PASS · SMOKE PASS · UX PASS |
+| ✅ A35 | Modo lite por URL | `?lite=1` apaga fondo, glass, animaciones y glows | `bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: STYLE PASS · SMOKE PASS · UX PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
@@ -166,3 +167,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-32 — Regla única de navegación en Ajustes: `1–5` selecciona sección siempre (salvo edición de texto), `Enter` entra al primer control de la columna 2 y `Esc` vuelve a la tab activa antes de cerrar — +1 átomo (A31) — aprobado: sí.
 - OC-33 — Tests herméticos de iconos (interceptar `api.iconify.design`, evitar el 429 por volumen) + `loading=lazy`/`decoding=async` en las previews del picker — +1 átomo (A33) — aprobado: sí (pedido al reportar el 429).
 - OC-34 — Cache local de SVG de iconos, limpieza de CSS muerto y fullscreen solo con `F` (`Esc` ignorado dentro de fullscreen) — +1 átomo (A34) — aprobado: sí.
+- OC-35 — Modo lite por URL (`?lite=1`): fondo animado, glass, animaciones y glows apagados para diagnosticar rendimiento en el kiosco — +1 átomo (A35) — aprobado: sí.
