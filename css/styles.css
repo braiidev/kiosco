@@ -26,6 +26,7 @@
   --color-success: #3dffa8;
   --color-warning: #ffb020;
   --overlay-rgb: 3 2 8;
+  --scanline: rgb(0 0 0 / .2);
 
   /* capas con alpha (derivadas del tema) */
   --primary-soft: color-mix(in srgb, var(--color-primary) 8%, transparent);
@@ -103,13 +104,10 @@
 * { box-sizing: border-box; margin: 0; }
 
 html, body { height: 100%; }
+html { background: var(--color-bg); }
 
 body {
   overflow: hidden;
-  background:
-    radial-gradient(80% 60% at 15% 0%, var(--glow-a) 0%, transparent 60%),
-    radial-gradient(70% 55% at 90% 15%, var(--glow-b) 0%, transparent 55%),
-    var(--color-bg);
   color: var(--color-text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   display: flex;
@@ -437,3 +435,65 @@ kbd {
 .weather-day .icon { width: var(--icon-sm); height: var(--icon-sm); color: var(--color-icon); }
 .weather-day .temp { flex: 1; text-align: right; }
 .weather-day .pop { width: 3vw; text-align: right; font-size: var(--text-xs); color: var(--color-tertiary); }
+
+/* ---------- fondo animado ---------- */
+.backdrop {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background:
+    radial-gradient(80% 60% at 15% 0%, var(--glow-a) 0%, transparent 60%),
+    radial-gradient(70% 55% at 90% 15%, var(--glow-b) 0%, transparent 55%),
+    var(--color-bg);
+}
+
+.backdrop--aurora::before,
+.backdrop--aurora::after {
+  content: ""; position: absolute; width: 70vw; height: 70vw; border-radius: 50%;
+  filter: blur(4vw); opacity: .45; will-change: transform;
+}
+.backdrop--aurora::before {
+  top: -25vw; left: -10vw;
+  background: radial-gradient(circle, var(--primary-glow), transparent 65%);
+  animation: drift-a 26s ease-in-out infinite alternate;
+}
+.backdrop--aurora::after {
+  top: 18vw; right: -22vw;
+  background: radial-gradient(circle, var(--secondary-glow), transparent 65%);
+  animation: drift-b 32s ease-in-out infinite alternate;
+}
+@keyframes drift-a { to { transform: translate(14vw, 10vw) scale(1.15); } }
+@keyframes drift-b { to { transform: translate(-12vw, -8vw) scale(1.1); } }
+
+.backdrop--sweep::before {
+  content: ""; position: absolute; top: -20%; bottom: -20%; left: -55vw; width: 45vw;
+  background: linear-gradient(90deg, transparent, var(--primary-soft), var(--primary-glow), var(--primary-soft), transparent);
+  transform: skewX(-12deg); filter: blur(1vw);
+  animation: sweep 18s linear infinite;
+}
+@keyframes sweep { to { left: 120vw; } }
+
+.backdrop--grid::before {
+  content: ""; position: absolute; inset: -20% -10% 0;
+  background-image:
+    linear-gradient(var(--tertiary-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--tertiary-soft) 1px, transparent 1px);
+  background-size: 4vw 4vw;
+  transform: perspective(40vw) rotateX(55deg) scale(1.6);
+  transform-origin: center bottom;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 25%, black 70%);
+  mask-image: linear-gradient(to bottom, transparent 25%, black 70%);
+  animation: grid-scroll 6s linear infinite;
+}
+@keyframes grid-scroll { to { background-position: 0 4vw; } }
+
+.backdrop--scanlines::before {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent 0 2px, var(--scanline) 2px 3px);
+  opacity: .6; animation: flicker 4s steps(2) infinite;
+}
+@keyframes flicker { 50% { opacity: .45; } }
+
+.backdrop canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop::before, .backdrop::after, .backdrop canvas { animation: none !important; }
+}

@@ -11,6 +11,7 @@ import {
 import { mergeSettings, cssVars, THEME_CSS_VARS } from "./lib/settings.js";
 import { ICON_SETS, KNOWN_ICONS, guessIcon, iconUrl, filterCatalog } from "./lib/icons.js";
 import { wmoInfo, parseWeather, isFresh, formatTemp, timeAgo, pickLocation, geocodeUrl, parseGeocoding, applyLocation, parseForecast, nextHours, forecastDays } from "./lib/weather.js";
+import { normalizeEffect, rainColumns } from "./lib/backdrop.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
@@ -20,6 +21,7 @@ const dateEl = document.querySelector("#date");
 const engineSelect = document.querySelector("#engine");
 const searchInput = document.querySelector("#search-input");
 const weatherEl = document.querySelector("#weather");
+const backdrop = document.querySelector("#backdrop");
 const gear = document.querySelector("#gear");
 const pinned = config.pinned ?? [];
 const store = createStore();
@@ -508,6 +510,7 @@ function saveSettings() {
     layout: settings.layout,
     weather: settings.weather,
     location: settings.location,
+    background: settings.background,
   });
   applySettings();
   render();
@@ -599,8 +602,26 @@ function openSettings(tab = "appearance") {
         return settingRow(label, input);
       };
 
+      const bg = el("select", "field field--slim");
+      for (const [value, label] of [
+        ["aurora", "Aurora"], ["sweep", "Cortina"], ["rain", "Lluvia digital"],
+        ["grid", "Grid synthwave"], ["scanlines", "Scanlines"], ["none", "Ninguno"],
+      ]) {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = label;
+        bg.append(opt);
+      }
+      bg.value = normalizeEffect(settings.background.effect);
+      bg.addEventListener("change", () => {
+        settings.background.effect = bg.value;
+        saveSettings();
+        setBackdrop(bg.value);
+      });
+
       wrap.append(
         settingRow("Tema", preset),
+        settingRow("Fondo animado", bg),
         colorRow("Acento", "accent"),
         colorRow("Secundario", "accent2"),
         colorRow("Terciario", "accent3"),
@@ -1186,6 +1207,71 @@ function applyWeatherSettings() {
   weatherTimer = setInterval(() => refreshWeather(), weatherTtl);
 }
 
+/* ---------- fondo ---------- */
+
+let rainStop = null;
+
+function startRain(container) {
+  const canvas = document.createElement("canvas");
+  container.append(canvas);
+  const ctx = canvas.getContext("2d");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const color = getComputedStyle(document.documentElement)
+    .getPropertyValue("--color-primary").trim() || "#00f0ff";
+  let raf = 0;
+  let drops = [];
+
+  function size() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    drops = Array.from({ length: rainColumns(window.innerWidth) }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      speed: 2 + Math.random() * 4,
+      len: 8 + Math.random() * 18,
+    }));
+  }
+
+  function frame(schedule) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = .35;
+    ctx.lineWidth = 1.5;
+    for (const d of drops) {
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x, d.y + d.len);
+      ctx.stroke();
+      d.y += d.speed;
+      if (d.y > canvas.height) {
+        d.y = -d.len;
+        d.x = Math.random() * canvas.width;
+      }
+    }
+    if (schedule) raf = requestAnimationFrame(() => frame(true));
+  }
+
+  size();
+  window.addEventListener("resize", size);
+  frame(!reduce);
+
+  return () => {
+    cancelAnimationFrame(raf);
+    window.removeEventListener("resize", size);
+    canvas.remove();
+  };
+}
+
+function setBackdrop(effect) {
+  rainStop?.();
+  rainStop = null;
+  backdrop.replaceChildren();
+  backdrop.className = "backdrop";
+  const valid = normalizeEffect(effect);
+  if (valid !== "none") backdrop.classList.add(`backdrop--${valid}`);
+  if (valid === "rain") rainStop = startRain(backdrop);
+}
+
 /* ---------- reloj ---------- */
 
 function tick() {
@@ -1199,6 +1285,7 @@ setInterval(tick, 1000);
 
 initSearch();
 applySettings();
+setBackdrop(settings.background.effect);
 render();
 
 renderWeather();

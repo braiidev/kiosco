@@ -98,6 +98,7 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ✅ A16 | Tokens de diseño | escala única y CSS migrado sin valores mágicos | `bash tests/style.sh && bash tests/smoke.sh` | PASS: STYLE PASS · SMOKE PASS |
 | ✅ A17 | Componentes + styleguide | .btn/.field/.panel unificados y muestrario | `bash tests/style.sh && bash tests/smoke.sh` | PASS: STYLE PASS · SMOKE PASS |
 | ✅ A18 | Themes | 6 presets + custom aplicados por tokens | `node --test tests/settings.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 3/3 settings · STYLE PASS · SMOKE PASS |
+| ✅ A19 | Fondos animados | aurora, cortina, lluvia, grid y scanlines configurables | `node --test tests/backdrop.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 2/2 backdrop · STYLE PASS · SMOKE PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
@@ -131,3 +132,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-16 — Sistema de diseño: tokens (color, tipografía, espacio, radio, icono) + migración del CSS + pulido (focus ring único, transiciones) y verificación `tests/style.sh` — +1 átomo (A16) — aprobado: sí.
 - OC-17 — Componentes unificados (`.btn` con variantes, `.field`, `.panel` con tamaños) + `styleguide.html` como muestrario vivo — +1 átomo (A17) — aprobado: sí.
 - OC-18 — Themes: 6 presets (cyber, midnight, ember, matrix, synthwave, paper) + custom desde Ajustes > Apariencia, con capas alpha derivadas por `color-mix` — +1 átomo (A18) — aprobado: sí.
+- OC-19 — Fondos animados: aurora, cortina/barrido, lluvia digital (canvas), grid synthwave y scanlines, elegibles desde Apariencia; respetan `prefers-reduced-motion` — +1 átomo (A19) — aprobado: sí.

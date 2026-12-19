@@ -63,6 +63,7 @@ export const config = {
   defaultEngine: "google",
 
   layout: { columns: 4, rows: 2 },
+  background: { effect: "aurora" },
   pinned: ["apps", "add"],
 
   themes,

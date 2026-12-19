@@ -8,6 +8,7 @@ export function mergeSettings(defaults, overrides) {
     layout: { ...d.layout, ...o.layout },
     weather: { ...d.weather, ...o.weather },
     location: { ...d.location, ...o.location },
+    background: { ...d.background, ...o.background },
   };
 }
 

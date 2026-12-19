@@ -8,6 +8,7 @@ test("mergeSettings mantiene defaults y aplica overrides por sección", () => {
     layout: { columns: 4, rows: 2 },
     weather: { ttlMin: 15 },
     location: { city: "CABA", lat: -34.6 },
+    background: { effect: "aurora" },
   };
   assert.deepEqual(mergeSettings(defaults, {}), defaults);
 
@@ -16,16 +17,18 @@ test("mergeSettings mantiene defaults y aplica overrides por sección", () => {
     layout: { columns: 5 },
     weather: { ttlMin: 30 },
     location: { useIp: true },
+    background: { effect: "rain" },
   });
   assert.deepEqual(merged.theme, { accent: "#f0f", fontScale: 1 });
   assert.deepEqual(merged.layout, { columns: 5, rows: 2 });
   assert.deepEqual(merged.weather, { ttlMin: 30 });
   assert.deepEqual(merged.location, { city: "CABA", lat: -34.6, useIp: true });
+  assert.deepEqual(merged.background, { effect: "rain" });
 });
 
 test("mergeSettings tolera null/undefined", () => {
   assert.deepEqual(mergeSettings(null, null), {
-    theme: {}, layout: {}, weather: {}, location: {},
+    theme: {}, layout: {}, weather: {}, location: {}, background: {},
   });
   const d = { theme: { accent: "#0ff" } };
   assert.deepEqual(mergeSettings(d, null).theme, d.theme);
