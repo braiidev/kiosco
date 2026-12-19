@@ -4,6 +4,7 @@ import { formatTime, formatDate } from "./lib/format.js";
 import { createStore } from "./lib/store.js";
 import { normalizeTodo, addTodo, toggleTodo, removeTodo, filterTodo } from "./lib/todo.js";
 import { moveFocus, pageFor } from "./lib/nav.js";
+import { buildUrl, engineById } from "./lib/search.js";
 import {
   normalizeShortcuts, addShortcut, removeShortcut, moveShortcut, updateShortcut,
 } from "./lib/shortcuts.js";
@@ -13,6 +14,8 @@ const dots = document.querySelector("#dots");
 const overlay = document.querySelector("#overlay");
 const clock = document.querySelector("#clock");
 const dateEl = document.querySelector("#date");
+const engineSelect = document.querySelector("#engine");
+const searchInput = document.querySelector("#search-input");
 const perPage = config.layout.columns * config.layout.rows;
 const pinned = config.pinned ?? [];
 const store = createStore();
@@ -307,6 +310,12 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
+  if (e.key === "/" && !e.target.matches("input, textarea, select")) {
+    e.preventDefault();
+    searchInput.focus();
+    return;
+  }
+
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
     if (e.target.matches("input, textarea")) return;
     e.preventDefault();
@@ -365,6 +374,31 @@ function toggleFullscreen() {
   }
 }
 
+function initSearch() {
+  for (const eng of config.searchEngines) {
+    const opt = document.createElement("option");
+    opt.value = eng.id;
+    opt.textContent = eng.label;
+    engineSelect.append(opt);
+  }
+
+  const saved = engineById(
+    config.searchEngines,
+    store.get("kiosco.engine", config.defaultEngine),
+    config.defaultEngine,
+  );
+  if (saved) engineSelect.value = saved.id;
+
+  engineSelect.addEventListener("change", () => store.set("kiosco.engine", engineSelect.value));
+
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const engine = engineById(config.searchEngines, engineSelect.value, config.defaultEngine);
+    const url = engine ? buildUrl(engine.template, searchInput.value) : null;
+    if (url) window.location.href = url;
+  });
+}
+
 rail.style.gridTemplateColumns = `repeat(${config.layout.columns}, 1fr)`;
 rail.style.gridTemplateRows = `repeat(${config.layout.rows}, 1fr)`;
 
@@ -379,4 +413,5 @@ function tick() {
 tick();
 setInterval(tick, 1000);
 
+initSearch();
 render();
