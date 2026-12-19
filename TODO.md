@@ -96,7 +96,6 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 ## Siguientes
 - DEUDA A8: cambiar motor de búsqueda sin mouse. Resuelto en A9: select nativo en Ajustes > Búsqueda. Opciones pendientes: (a) atajo `S` para ciclar motores desde el rail, (b) agregar/quitar motores con `{q}` en Ajustes, (c) gestión de motores en el editor (`E`), (d) dropdown navegable con flechas al enfocar la barra con `/`.
 - DEUDA: editor de accesos sin navegación por teclado (las filas inline se activan con mouse); falta flechas + Enter.
-- ARREGLAR PARPADEO DE ICONOS DE CARDS (al navegar con flechas se re-renderiza el rail y los favicons parpadean; pendiente de indicación del usuario).
 - PWA + service worker para offline total.
 - Script de auto-start kiosko (`chromium --kiosk --noerrdialogs`).
 - Soporte Android TV / control remoto (keymap D-pad).
