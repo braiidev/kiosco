@@ -153,3 +153,6 @@ con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
   los filtros.
 - **A33**: tests de UX herméticos (interceptan `api.iconify.design`) tras el 429 del CDN, y previews
   del picker con `loading="lazy"`/`decoding="async"`.
+- **A34**: cache de SVG de iconos en localStorage (offline y menos presión al CDN), CSS muerto
+  removido (`.tabs`, `.settings-rows`, `.panel--lg`, `.panel--xl`, `.engine-template`) y fullscreen
+  con Keyboard Lock: solo `F` togglea y `Esc` no hace nada dentro.

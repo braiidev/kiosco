@@ -28,7 +28,7 @@ Abrir http://localhost:8080.
 | `G` | Ajustes (`1–5` cambia de pestaña) |
 | `S` | Editar buscadores (Ajustes > Búsqueda) |
 | `W` | Abrir clima (`Enter` refresca) |
-| `F` | Pantalla completa |
+| `F` | Pantalla completa (único toggle: `Esc` no sale) |
 
 Flechas: en el rail mueven las tarjetas (con wrap entre páginas); dentro de un panel mueven entre
 controles (`←/→` se queda en la fila, `↑/↓` va a la fila más cercana); en Ajustes `1–5` o `↑/↓`

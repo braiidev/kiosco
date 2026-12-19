@@ -438,6 +438,18 @@ try {
     hidden: document.querySelector("#overlay").hidden,
   }));
   check("Picker: Enter en un icono elige y vuelve a Ajustes", !pickerPicked.hidden && pickerPicked.title === "Ajustes", JSON.stringify(pickerPicked));
+
+  // T · A34: los iconos quedan cacheados en storage.
+  await reset();
+  await page.waitForFunction(() => Boolean(localStorage.getItem("kiosco.iconCache")), null, { timeout: 5000 }).catch(() => {});
+  const cachedIcons = await page.evaluate(() => {
+    try {
+      return Object.keys(JSON.parse(localStorage.getItem("kiosco.iconCache"))).length;
+    } catch {
+      return 0;
+    }
+  });
+  check("los iconos quedan cacheados en storage", cachedIcons > 0, `${cachedIcons} entradas`);
 } finally {
   await browser?.close();
   server.kill();

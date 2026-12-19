@@ -323,8 +323,6 @@ kbd {
   box-shadow: var(--shadow-panel);
 }
 .panel--sm { width: 30vw; }
-.panel--lg { width: 52vw; }
-.panel--xl { width: 56vw; }
 .panel h2 {
   font-size: var(--text-lg); font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
   color: var(--color-soft); margin-bottom: var(--space-4);
@@ -402,7 +400,6 @@ kbd {
 .editor-form .field { flex: 1; padding: var(--space-2) var(--space-3); font-size: var(--text-md); }
 
 /* ---------- ajustes ---------- */
-.tabs { display: flex; gap: var(--space-2); border-bottom: 1px solid var(--color-line-soft); margin: var(--space-4) 0; }
 .tab {
   font-family: inherit; font-size: var(--text-md); padding: var(--space-2) var(--space-4);
   color: var(--color-muted); background: transparent; border: 0;
@@ -410,23 +407,12 @@ kbd {
   border-radius: var(--radius-md) var(--radius-md) 0 0; cursor: pointer;
 }
 .tab.on { color: var(--color-primary); background: var(--primary-soft); border-bottom-color: var(--color-primary); }
-.settings-rows { display: grid; gap: var(--space-3); }
-.settings-row {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
-  font-size: var(--text-md); color: var(--color-soft);
-  background: var(--surface-faint); border: 1px solid var(--color-line-soft);
-  border-radius: var(--radius-md); padding: var(--space-3) var(--space-4);
-}
 .settings-actions { display: flex; gap: var(--space-2); }
 .color-input {
   width: 3vw; height: 1.5vw; border: 1px solid var(--color-line);
   border-radius: var(--radius-xs); background: transparent; padding: 0; cursor: pointer;
 }
 .range-input { width: 14vw; accent-color: var(--color-primary); }
-.engine-template {
-  color: var(--color-muted); font-size: var(--text-xs); max-width: 28vw;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
 .form-caption {
   font-size: var(--text-sm); color: var(--color-muted); text-transform: uppercase;
   letter-spacing: .1em; margin-top: var(--space-2);
@@ -484,6 +470,12 @@ kbd {
   letter-spacing: .12em; color: var(--color-muted);
 }
 .settings-group { display: flex; flex-direction: column; gap: var(--space-2); }
+.settings-row {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+  font-size: var(--text-md); color: var(--color-soft);
+  background: var(--surface-faint); border: 1px solid var(--color-line-soft);
+  border-radius: var(--radius-md); padding: var(--space-3) var(--space-4);
+}
 .settings-row:focus-within { border-color: var(--color-line); background: var(--hover); }
 .settings-label { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .settings-name { font-size: var(--text-md); color: var(--color-soft); }

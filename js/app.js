@@ -14,6 +14,7 @@ import { ICON_SETS, KNOWN_ICONS, guessIcon, iconUrl, filterCatalog } from "./lib
 import { wmoInfo, parseWeather, isFresh, formatTemp, timeAgo, pickLocation, geocodeUrl, parseGeocoding, applyLocation, parseForecast, nextHours, forecastDays } from "./lib/weather.js";
 import { normalizeEffect, rainColumns } from "./lib/backdrop.js";
 import { normalizeHistory, addEntry, removeEntry } from "./lib/history.js";
+import { ICON_CACHE_KEY, iconKey, svgDataUrl, cachePut } from "./lib/iconcache.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
@@ -44,6 +45,8 @@ let settings = mergeSettings(
 let perPage = settings.layout.columns * settings.layout.rows;
 let page = 0;
 let focus = 0;
+let iconCache = store.get(ICON_CACHE_KEY, {}) ?? {};
+const iconPending = new Set();
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -63,9 +66,26 @@ function iconByName(name) {
     span.textContent = "•";
     return span;
   }
-  span.style.setProperty("--icon-url", `url("${url}")`);
+  const cached = iconCache[iconKey(name)];
+  span.style.setProperty("--icon-url", `url("${cached ? svgDataUrl(cached) : url}")`);
   span.title = name;
+  if (!cached) warmIcon(name);
   return span;
+}
+
+function warmIcon(name) {
+  if (iconPending.has(name)) return;
+  iconPending.add(name);
+  fetch(iconUrl(name))
+    .then((res) => (res.ok ? res.text() : Promise.reject(new Error(String(res.status)))))
+    .then((svg) => {
+      iconCache = cachePut(iconCache, iconKey(name), svg);
+      store.set(ICON_CACHE_KEY, iconCache);
+    })
+    .catch(() => {
+      /* sin red o 429: queda la URL del CDN */
+    })
+    .finally(() => iconPending.delete(name));
 }
 
 function iconNode(item) {
@@ -1306,6 +1326,7 @@ weatherEl.addEventListener("keydown", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.fullscreenElement) return;
   if (e.key === "Escape") {
     if (!overlay.hidden && document.activeElement?.closest?.(".settings-content")) {
       overlay.querySelector(".settings-nav .tab.on")?.focus();
@@ -1444,14 +1465,22 @@ rail.addEventListener("focusin", (e) => {
   if (i !== -1) focus = page * perPage + i;
 });
 
-function toggleFullscreen() {
+async function toggleFullscreen() {
   if (document.fullscreenElement) {
-    document.exitFullscreen();
-  } else {
-    const req = document.documentElement.requestFullscreen?.();
-    if (req) req.catch(() => {});
+    document.exitFullscreen?.().catch(() => {});
+    return;
+  }
+  try {
+    await document.documentElement.requestFullscreen?.();
+    await navigator.keyboard?.lock?.(["Escape"]);
+  } catch {
+    /* sin soporte o sin gesto del usuario */
   }
 }
+
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement) navigator.keyboard?.unlock?.();
+});
 
 function renderEngineSelect() {
   const current = engineSelect.value || store.get("kiosco.engine", config.defaultEngine);
