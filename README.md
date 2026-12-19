@@ -24,15 +24,15 @@ Abrir http://localhost:8080.
 | `Enter` | Abrir el item enfocado |
 | `Esc` | Subir un nivel: campo → panel → rail |
 | `/` | Enfocar el buscador (`↑/↓` cambia motor, `Enter` busca) |
-| `E` | Editar accesos |
+| `E` | Editar accesos (Ajustes > Accesos) |
 | `G` | Ajustes (`1–5` cambia de pestaña) |
-| `S` | Editar buscadores |
+| `S` | Editar buscadores (Ajustes > Búsqueda) |
 | `W` | Abrir clima (`Enter` refresca) |
 | `F` | Pantalla completa |
 
 Flechas: en el rail mueven las tarjetas (con wrap entre páginas); dentro de un panel mueven entre
-controles (`←/→` se queda en la fila, `↑/↓` va a la fila más cercana); en las tabs de Ajustes
-`←/→` cambia de pestaña y `↑/↓` entra/sale del contenido.
+controles (`←/→` se queda en la fila, `↑/↓` va a la fila más cercana); en Ajustes `↑/↓` cambia de
+sección y `→` entra al contenido (el eje se adapta si el menú pasa a horizontal).
 
 ## Config
 
@@ -46,6 +46,7 @@ controles (`←/→` se queda en la fila, `↑/↓` va a la fila más cercana); 
 npm test        # node --test tests/*.test.mjs
 npm run smoke   # estructura del shell + styleguide
 npm run style   # tokens: sin hex/radius/font-size mágicos fuera de :root
+npm run ux      # navegador real (Playwright): foco, Esc por niveles, flechas, ajustes
 ```
 
 ## Archivos

@@ -35,6 +35,8 @@ try {
 
   const reset = async () => {
     await page.goto(`${base}/index.html`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
     await page.waitForSelector(".tile");
   };
   const active = () => page.evaluate(() => {
@@ -56,9 +58,6 @@ try {
   };
   const openShortcutsTab = async () => {
     await page.locator(".tab", { hasText: "Accesos" }).click();
-  };
-  const openEditor = async () => {
-    await page.getByRole("button", { name: "Editar accesos", exact: true }).click();
   };
 
   // A · Ajustes es un diálogo y el foco entra en él.
@@ -82,32 +81,31 @@ try {
   }
   check("Tab no escapa del overlay", !escaped, escaped ? `escapó a ${escaped}` : "40 tabs adentro");
 
-  // C · Esc sube un nivel: editor → ajustes → cerrado.
+  // C · Esc sube un nivel: nota → carpeta → cerrado.
+  await reset();
+  await page.locator(".tile", { hasText: "Apps" }).click();
+  await page.getByRole("button", { name: "Notas" }).click();
+  await page.keyboard.press("Escape"); // sale del textarea
+  await page.keyboard.press("Escape"); // cierra el panel
+  s = await active();
+  check("Esc desde Notas vuelve a la carpeta", !s.overlayHidden && s.overlayTitle === "Apps", `overlay="${s.overlayTitle}" hidden=${s.overlayHidden}`);
+  await page.keyboard.press("Escape");
+  s = await active();
+  check("Esc desde la carpeta cierra el overlay", s.overlayHidden, `hidden=${s.overlayHidden}`);
+
+  // D · Esc sube un nivel: picker → ajustes.
   await reset();
   await openSettings();
   await openShortcutsTab();
-  await openEditor();
+  await page.locator(".editor-row .btn--icon").first().click();
+  s = await active();
+  check("el picker de iconos abre encima de Ajustes", !s.overlayHidden && s.overlayTitle === "Elegir icono", `overlay="${s.overlayTitle}"`);
   await page.keyboard.press("Escape");
   s = await active();
-  check("Esc desde el editor vuelve a Ajustes", !s.overlayHidden && s.overlayTitle === "Ajustes", `overlay="${s.overlayTitle}" hidden=${s.overlayHidden}`);
+  check("Esc desde el picker vuelve a Ajustes", !s.overlayHidden && s.overlayTitle === "Ajustes", `overlay="${s.overlayTitle}" hidden=${s.overlayHidden}`);
   await page.keyboard.press("Escape");
   s = await active();
   check("Esc desde Ajustes cierra el overlay", s.overlayHidden, `hidden=${s.overlayHidden}`);
-
-  // D · Esc sube un nivel: picker → editor → ajustes.
-  await reset();
-  await openSettings();
-  await openShortcutsTab();
-  await openEditor();
-  await page.locator(".editor-row .btn--icon").first().click();
-  s = await active();
-  check("el picker de iconos abre encima del editor", !s.overlayHidden && s.overlayTitle === "Elegir icono", `overlay="${s.overlayTitle}"`);
-  await page.keyboard.press("Escape");
-  s = await active();
-  check("Esc desde el picker vuelve al editor", !s.overlayHidden && s.overlayTitle === "Editar accesos", `overlay="${s.overlayTitle}" hidden=${s.overlayHidden}`);
-  await page.keyboard.press("Escape");
-  s = await active();
-  check("Esc desde el editor vuelve a Ajustes", !s.overlayHidden && s.overlayTitle === "Ajustes", `overlay="${s.overlayTitle}" hidden=${s.overlayHidden}`);
 
   // E · Al cerrar, el foco vuelve al disparador.
   await reset();
@@ -130,25 +128,26 @@ try {
   s = await active();
   check("Notas enfoca el textarea al abrir", s.tag === "TEXTAREA", `foco en ${s.tag}.${s.cls}`);
 
-  // H · Flechas dentro de Ajustes: tabs, contenido y vuelta.
+  // H · Flechas dentro de Ajustes: nav vertical, contenido y vuelta.
   await reset();
   await openSettings();
-  await page.locator(".tab").first().focus();
-  await page.keyboard.press("ArrowRight");
+  await page.locator(".settings-nav .tab").first().focus();
+  await page.keyboard.press("ArrowDown");
   s = await active();
   const contentText = await page.locator(".settings-content").innerText();
-  check("→ en tabs cambia a la tab siguiente", s.cls.includes("tab") && s.text.includes("Accesos"), `foco ${s.cls} "${s.text}"`);
-  check("la tab activa renderiza su contenido", contentText.includes("Editar accesos"), contentText.replace(/\n/g, " ").slice(0, 40));
+  check("↓ en tabs cambia a la sección siguiente", s.cls.includes("tab") && s.text.includes("Accesos"), `foco ${s.cls} "${s.text}"`);
+  check("la tab activa renderiza su contenido", contentText.includes("Añadir atajo"), contentText.replace(/\n/g, " ").slice(0, 40));
 
-  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
   s = await active();
   const panelScroll = await page.evaluate(() => document.querySelector("#overlay .panel").scrollTop);
   const inContent = await page.evaluate(() => Boolean(document.activeElement?.closest(".settings-content")));
-  check("↓ desde tabs entra al contenido sin scrollear", inContent && panelScroll === 0, `foco ${s.tag} · scrollTop=${panelScroll}`);
+  check("→ desde tabs entra al contenido sin scrollear", inContent && panelScroll === 0, `foco ${s.tag} · scrollTop=${panelScroll}`);
 
-  await page.keyboard.press("ArrowUp");
+  await page.locator(".editor-row .btn--icon").first().focus();
+  await page.keyboard.press("ArrowLeft");
   s = await active();
-  check("↑ desde el contenido vuelve a las tabs", s.cls.includes("tab"), `foco ${s.tag}.${s.cls}`);
+  check("← desde el contenido vuelve a las tabs", s.cls.includes("tab"), `foco ${s.tag}.${s.cls}`);
 
   // I · En el rail las flechas mueven tarjetas; fuera del rail no.
   await reset();
@@ -168,6 +167,68 @@ try {
   await page.keyboard.press("Enter");
   s = await active();
   check("Enter abre la tarjeta enfocada", !s.overlayHidden && s.overlayTitle === "Apps", `overlay="${s.overlayTitle}"`);
+
+  // K · A28: ARIA, nav persistente, controles con foco y Accesos embebido.
+  await reset();
+  await openSettings();
+  const aria = await page.evaluate(() => {
+    const tabs = [...document.querySelectorAll(".settings-nav [role='tab']")];
+    const tabpanel = document.querySelector("[role='tabpanel']");
+    return {
+      tabs: tabs.length,
+      selected: tabs.filter((t) => t.getAttribute("aria-selected") === "true").length,
+      roving: tabs.filter((t) => t.tabIndex === 0).length,
+      panel: Boolean(tabpanel),
+      controls: tabs.every((t) => t.getAttribute("aria-controls") === tabpanel?.id),
+    };
+  });
+  check("tabs ARIA con roving tabindex", aria.tabs === 5 && aria.selected === 1 && aria.roving === 1 && aria.panel && aria.controls, JSON.stringify(aria));
+
+  await page.evaluate(() => { document.querySelector(".settings-nav").dataset.marker = "keep"; });
+  await page.locator(".settings-nav .tab").first().focus();
+  await page.keyboard.press("ArrowRight");
+  const navKept = await page.evaluate(() => document.querySelector(".settings-nav")?.dataset.marker === "keep");
+  check("cambiar de sección solo re-renderiza el contenido", navKept);
+
+  await page.locator(".settings-nav .tab", { hasText: "Apariencia" }).click();
+  const range = page.locator(".range-input").first();
+  await range.focus();
+  const before = await range.inputValue();
+  await page.keyboard.press("ArrowRight");
+  const sliderState = await page.evaluate(() => ({
+    focused: document.activeElement?.classList.contains("range-input"),
+    value: document.querySelector(".range-input")?.value,
+    scale: document.documentElement.style.getPropertyValue("--font-scale"),
+    output: document.querySelector(".slider-value")?.textContent,
+  }));
+  check("mover un slider conserva el foco y aplica el valor", sliderState.focused && sliderState.value !== before && sliderState.scale !== "", JSON.stringify(sliderState));
+
+  await page.locator(".settings-nav .tab", { hasText: "Widgets" }).click();
+  const sw = page.locator(".switch").first();
+  await sw.focus();
+  const checkedBefore = await sw.getAttribute("aria-checked");
+  await page.keyboard.press("Enter");
+  const switchState = await page.evaluate(() => ({
+    focused: document.activeElement?.classList.contains("switch"),
+    checked: document.querySelector(".switch")?.getAttribute("aria-checked"),
+  }));
+  check("el switch cambia con Enter sin perder el foco", switchState.focused && switchState.checked !== checkedBefore, `${checkedBefore}→${switchState.checked}`);
+  await page.keyboard.press("Enter");
+
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("e");
+  const eView = await page.evaluate(() => ({
+    title: document.querySelector("#overlay h2")?.textContent,
+    active: document.querySelector(".settings-nav .tab.on")?.textContent ?? "",
+    editor: Boolean(document.querySelector(".settings-content .editor input[placeholder='Nombre']")),
+  }));
+  check("E abre Ajustes > Accesos con el editor embebido", eView.title === "Ajustes" && eView.active.includes("Accesos") && eView.editor, JSON.stringify(eView));
+
+  const overflow = await page.evaluate(() => ({
+    content: getComputedStyle(document.querySelector(".settings-content")).overflowY,
+    panel: getComputedStyle(document.querySelector(".panel--settings")).overflow,
+  }));
+  check("el contenido scrollea y el panel no desborda", overflow.content === "auto" && overflow.panel === "hidden", JSON.stringify(overflow));
 } finally {
   await browser?.close();
   server.kill();

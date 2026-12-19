@@ -107,7 +107,7 @@ Estilo: tokens en `css/styles.css` + muestrario en `styleguide.html`.
 | ✅ A25 | Picker: previews + paginación | iconos con fade al cargar y "Mostrar más" con contador | `bash tests/style.sh && bash tests/smoke.sh` | PASS: STYLE PASS · SMOKE PASS |
 | ✅ A26 | Núcleo de overlay: pila + foco | diálogo modal, Tab atrapado, Esc por niveles, foco al disparador | `node --test tests/nav.test.mjs && bash tests/smoke.sh && npm run ux` | PASS: 8/8 nav · SMOKE PASS · UX PASS |
 | ✅ A27 | Gramática de flechas por nivel | ←/→ en tabs y grupos, ↑/↓ entre controles, rail solo con foco | `node --test tests/spatial.test.mjs tests/nav.test.mjs && bash tests/smoke.sh && npm run ux` | PASS: 13/13 · SMOKE PASS · UX PASS |
-| A28 | Rediseño de Ajustes | nav lateral, secciones, switches, sliders con valor, foco preservado | pendiente |
+| ✅ A28 | Rediseño de Ajustes | nav lateral, secciones, switches, sliders con valor, foco preservado | `bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: STYLE PASS · SMOKE PASS · UX PASS |
 | A29 | Paneles de apps | To-do editable, Historial listbox, Clima busy/error, × de cierre | pendiente |
 | A30 | Picker de iconos | loading, foco preservado, más con teclado, preview | pendiente |
 
@@ -156,3 +156,5 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-26 — Picker de iconos: preview con `<img>` y fade al cargar (en vez de mask vacío) + paginación incremental ("Mostrar más" con contador) — +1 átomo (A25) — aprobado: sí.
 - OC-27 — Playwright como devDependency + `tests/ux.mjs` (`npm run ux`) para verificar foco y teclado en un navegador real — costo 0 átomos (infra de tests) — aprobado: sí.
 - OC-28 — Plan UX A26–A30: núcleo de overlay y foco, gramática de flechas por nivel, rediseño de Ajustes, paneles de apps y picker — +5 átomos (A26–A30) — aprobado: sí.
+- OC-29 — Accesos: embeber la vista del editor (`E`) en Ajustes > Accesos y que `E` abra esa sección como `S` abre Búsqueda — costo 0 (mismo átomo A28) — aprobado: sí.
+- OC-30 — Overflow y scrollbars propias del tema (sin barras nativas) + espaciado consistente en paneles — costo 0 (mismo átomo A28) — aprobado: sí.

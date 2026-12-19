@@ -131,3 +131,8 @@ con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
   `←/→` se queda en la fila y `↑/↓` va a la fila más cercana; las tabs cambian con flechas y el
   contenido no scrollea debajo; las flechas del rail sólo actúan con foco en el rail; `Enter` abre
   la tarjeta enfocada (antes abría la del índice interno).
+- **A28** (UX 7, 8, 9, 10): Ajustes en dos columnas con nav persistente y una sola columna de
+  contenido re-renderizable; tabs ARIA con roving tabindex; secciones con jerarquía; switches,
+  segmented y sliders con valor visible; scrollbars propias del tema y overflow contenido
+  (panel fijo, columna scrolleable); el editor de accesos quedó embebido en Accesos (`E` abre esa
+  sección, como `S` en Búsqueda).

@@ -239,7 +239,20 @@ function moveSpatial(scope, from, key) {
     items[key === "ArrowUp" || key === "ArrowLeft" ? items.length - 1 : 0].focus();
     return;
   }
-  const next = nearestInDirection(items.map((n) => n.getBoundingClientRect()), i, key);
+
+  let next = -1;
+  const local = from.closest?.("[data-nav]");
+  if (local && scope.contains(local)) {
+    const localItems = focusables(local);
+    const li = localItems.indexOf(from);
+    if (li !== -1) {
+      const localNext = nearestInDirection(localItems.map((n) => n.getBoundingClientRect()), li, key);
+      if (localNext !== -1) next = items.indexOf(localItems[localNext]);
+    }
+  }
+  if (next === -1) {
+    next = nearestInDirection(items.map((n) => n.getBoundingClientRect()), i, key);
+  }
   if (next === -1 || next === i) return;
   const target = items[next];
   target.focus();
@@ -482,7 +495,7 @@ function openFolder(folder) {
   showOverlay(panel(folder.label, grid, "Tab apps · Enter abrir · Esc cerrar"));
 }
 
-function openEditor() {
+function editorView() {
   const wrap = el("div", "editor");
   const list = el("div", "editor-list");
   const form = el("form", "editor-form");
@@ -587,11 +600,7 @@ function openEditor() {
   wrap.addEventListener("kiosco:refresh", renderList);
   renderList();
   wrap.append(list, el("p", "form-caption", "Añadir atajo"), form, reset);
-
-  const box = panel("Editar accesos", wrap, "← → ↑ ↓ mover · Enter editar · Esc volver");
-  box.classList.add("panel--lg");
-  showOverlay(box);
-  list.querySelector(".nav-item")?.focus();
+  return wrap;
 }
 
 /* ---------- ajustes ---------- */
@@ -626,21 +635,71 @@ function applyWidgets() {
   weatherEl.hidden = !settings.widgets.weather;
 }
 
-function settingRow(label, control) {
+function settingRow(label, control, hint) {
   const row = el("div", "settings-row");
-  row.append(el("span", null, label), control);
+  const text = el("div", "settings-label");
+  text.append(el("span", "settings-name", label));
+  if (hint) text.append(el("span", "settings-hint", hint));
+  row.append(text, control);
   return row;
 }
 
-function rangeControl(min, max, step, value, onInput) {
+function settingsSection(title, ...children) {
+  const sec = el("section", "settings-section");
+  sec.append(el("h3", "settings-title", title));
+  const group = el("div", "settings-group");
+  group.append(...children);
+  sec.append(group);
+  return sec;
+}
+
+function switchControl(value, onChange) {
+  const btn = el("button", "switch");
+  btn.type = "button";
+  btn.setAttribute("role", "switch");
+  const paint = (v) => {
+    btn.setAttribute("aria-checked", String(v));
+    btn.classList.toggle("on", v);
+  };
+  paint(value);
+  btn.addEventListener("click", () => {
+    const next = btn.getAttribute("aria-checked") !== "true";
+    paint(next);
+    onChange(next);
+  });
+  return btn;
+}
+
+function segmentedControl(options, value, onChange) {
+  const wrap = el("div", "segmented");
+  for (const [val, label] of options) {
+    const b = el("button", "segment" + (val === value ? " on" : ""), label);
+    b.type = "button";
+    b.addEventListener("click", () => {
+      for (const c of wrap.children) c.classList.toggle("on", c === b);
+      onChange(val);
+    });
+    wrap.append(b);
+  }
+  return wrap;
+}
+
+function rangeControl(min, max, step, value, onInput, format = String) {
+  const wrap = el("div", "slider");
   const input = el("input", "range-input");
   input.type = "range";
   input.min = String(min);
   input.max = String(max);
   input.step = String(step);
   input.value = String(value);
-  input.addEventListener("input", () => onInput(Number(input.value)));
-  return input;
+  const out = el("output", "slider-value", format(value));
+  input.addEventListener("input", () => {
+    const v = Number(input.value);
+    out.textContent = format(v);
+    onInput(v);
+  });
+  wrap.append(input, out);
+  return wrap;
 }
 
 function numberSelect(from, to, value, onChange) {
@@ -665,15 +724,31 @@ const TABS = [
 ];
 
 function openSettings(tab = "appearance") {
-  const box = el("section", "panel panel--xl");
+  const box = el("section", "panel panel--settings");
   box.dataset.view = "settings";
   const replace = overlay.firstElementChild?.dataset.view === "settings";
-  const tabs = el("div", "tabs");
+
+  const head = el("header", "settings-head");
+  head.append(el("h2", null, "Ajustes"));
+  const nav = el("nav", "settings-nav");
+  nav.dataset.nav = "list";
+  nav.setAttribute("role", "tablist");
+  nav.setAttribute("aria-orientation", "vertical");
+  nav.setAttribute("aria-label", "Secciones de ajustes");
   const content = el("div", "settings-content");
+  content.id = "settings-content";
+  content.setAttribute("role", "tabpanel");
+  content.tabIndex = -1;
+  const main = el("div", "settings-main");
+  main.append(content, el("p", "overlay-hints", "1–5 secciones · ← → tabs · ↑ ↓ controles · Esc cerrar"));
+  const body = el("div", "settings-body");
+  body.append(nav, main);
+  box.append(head, body);
+  const tabButtons = new Map();
 
   const builders = {
     appearance() {
-      const wrap = el("div", "settings-rows");
+      const wrap = el("div", "settings-groups");
 
       const preset = el("select", "field field--slim");
       for (const [id, label] of [
@@ -698,20 +773,24 @@ function openSettings(tab = "appearance") {
           };
         }
         saveSettings();
-        openSettings("appearance");
+        selectTab("appearance");
       });
 
       const colorRow = (label, key) => {
         const input = el("input", "color-input");
         input.type = "color";
         input.value = settings.theme[key] ?? "#000000";
+        const hex = el("code", "color-value", input.value);
         input.addEventListener("input", () => {
           settings.theme[key] = input.value;
           settings.theme.preset = "custom";
           preset.value = "custom";
+          hex.textContent = input.value;
           saveSettings();
         });
-        return settingRow(label, input);
+        const controls = el("div", "color-control");
+        controls.append(input, hex);
+        return settingRow(label, controls);
       };
 
       const bg = el("select", "field field--slim");
@@ -732,28 +811,36 @@ function openSettings(tab = "appearance") {
       });
 
       wrap.append(
-        settingRow("Tema", preset),
-        settingRow("Fondo animado", bg),
-        colorRow("Acento", "accent"),
-        colorRow("Secundario", "accent2"),
-        colorRow("Terciario", "accent3"),
-        colorRow("Fondo", "bg"),
-        settingRow("Escala tipográfica", rangeControl(0.8, 1.4, 0.05, settings.theme.fontScale, (v) => {
-          settings.theme.fontScale = v;
-          saveSettings();
-        })),
-        settingRow("Transparencia de overlays", rangeControl(0.3, 1, 0.05, settings.theme.overlayOpacity, (v) => {
-          settings.theme.overlayOpacity = v;
-          saveSettings();
-        })),
-        settingRow("Columnas", numberSelect(2, 6, settings.layout.columns, (v) => {
-          settings.layout.columns = v;
-          saveSettings();
-        })),
-        settingRow("Filas", numberSelect(1, 3, settings.layout.rows, (v) => {
-          settings.layout.rows = v;
-          saveSettings();
-        })),
+        settingsSection("Tema",
+          settingRow("Tema", preset),
+          settingRow("Fondo animado", bg),
+        ),
+        settingsSection("Colores",
+          colorRow("Acento", "accent"),
+          colorRow("Secundario", "accent2"),
+          colorRow("Terciario", "accent3"),
+          colorRow("Fondo", "bg"),
+        ),
+        settingsSection("Tipografía e interfaz",
+          settingRow("Escala tipográfica", rangeControl(0.8, 1.4, 0.05, settings.theme.fontScale, (v) => {
+            settings.theme.fontScale = v;
+            saveSettings();
+          }, (v) => `${v.toFixed(2)}×`)),
+          settingRow("Transparencia de overlays", rangeControl(0.3, 1, 0.05, settings.theme.overlayOpacity, (v) => {
+            settings.theme.overlayOpacity = v;
+            saveSettings();
+          }, (v) => `${Math.round(v * 100)}%`)),
+        ),
+        settingsSection("Layout",
+          settingRow("Columnas", numberSelect(2, 6, settings.layout.columns, (v) => {
+            settings.layout.columns = v;
+            saveSettings();
+          })),
+          settingRow("Filas", numberSelect(1, 3, settings.layout.rows, (v) => {
+            settings.layout.rows = v;
+            saveSettings();
+          })),
+        ),
       );
 
       const reset = el("button", "btn btn--chip btn--danger", "Restablecer ajustes");
@@ -765,42 +852,35 @@ function openSettings(tab = "appearance") {
           layout: config.layout,
           weather: config.weather,
           location: config.location,
+          background: config.background,
+          widgets: config.widgets,
         }, {});
         focus = 0;
         page = 0;
         applySettings();
+        applyWidgets();
+        setBackdrop(settings.background.effect);
         render();
-        renderContent();
+        selectTab("appearance");
+        tabButtons.get("appearance")?.focus();
       });
-      wrap.append(reset);
+      const actions = el("div", "settings-actions");
+      actions.append(reset);
+      wrap.append(actions);
       return wrap;
     },
 
     shortcuts() {
-      const wrap = el("div", "settings-actions");
-      const edit = el("button", "btn btn--chip on", "Editar accesos");
-      const reset = el("button", "btn btn--chip", "Restablecer accesos");
-      edit.type = reset.type = "button";
-      edit.addEventListener("click", () => openEditor());
-      reset.addEventListener("click", () => {
-        store.remove("kiosco.shortcuts");
-        shortcuts = config.shortcuts;
-        focus = 0;
-        page = 0;
-        render();
-      });
-      wrap.append(edit, reset);
-      return wrap;
+      return editorView();
     },
 
     search() {
-      const wrap = el("div", "settings-rows");
+      const wrap = el("div", "settings-groups");
       const sel = el("select", "field field--slim");
       sel.addEventListener("change", () => {
         engineSelect.value = sel.value;
         store.set("kiosco.engine", sel.value);
       });
-      wrap.append(settingRow("Motor activo", sel));
 
       const list = el("div", "editor-list");
       const renderEngines = () => {
@@ -876,16 +956,24 @@ function openSettings(tab = "appearance") {
         store.remove("kiosco.searchEngines");
         engines = config.searchEngines;
         saveEngines();
-        openSettings("search");
+        selectTab("search");
+        tabButtons.get("search")?.focus();
       });
 
-      wrap.append(list, el("p", "form-caption", "Añadir buscador"), form, reset);
+      wrap.append(
+        settingsSection("Motor activo", settingRow("Motor", sel)),
+        settingsSection("Motores", list),
+        settingsSection("Añadir buscador", form),
+      );
+      const actions = el("div", "settings-actions");
+      actions.append(reset);
+      wrap.append(actions);
       renderEngines();
       return wrap;
     },
 
     weather() {
-      const wrap = el("div", "settings-rows");
+      const wrap = el("div", "settings-groups");
 
       const ttl = el("select", "field field--slim");
       for (const [min, text] of [[10, "10 min"], [15, "15 min"], [30, "30 min"], [60, "1 h"], [120, "2 h"], [1440, "1 día"]]) {
@@ -900,45 +988,29 @@ function openSettings(tab = "appearance") {
         saveSettings();
         applyWeatherSettings();
       });
-      wrap.append(settingRow("Refresco automático", ttl));
 
-      const age = el("select", "field field--slim");
-      for (const [value, text] of [["1", "Sí"], ["0", "No"]]) {
-        const opt = document.createElement("option");
-        opt.value = value;
-        opt.textContent = text;
-        age.append(opt);
-      }
-      age.value = settings.weather.showAge ? "1" : "0";
-      age.addEventListener("change", () => {
-        settings.weather.showAge = age.value === "1";
+      const age = switchControl(settings.weather.showAge, (v) => {
+        settings.weather.showAge = v;
         saveSettings();
       });
-      wrap.append(settingRow("Mostrar edad del dato", age));
 
-      const unit = el("select", "field field--slim");
-      for (const [value, text] of [["c", "°C"], ["f", "°F"]]) {
-        const opt = document.createElement("option");
-        opt.value = value;
-        opt.textContent = text;
-        unit.append(opt);
-      }
-      unit.value = settings.weather.unit ?? "c";
-      unit.addEventListener("change", () => {
-        settings.weather.unit = unit.value;
+      const unit = segmentedControl([["c", "°C"], ["f", "°F"]], settings.weather.unit ?? "c", (v) => {
+        settings.weather.unit = v;
         saveSettings();
         renderWeather();
       });
-      wrap.append(settingRow("Unidad", unit));
 
       const cityInput = el("input", "field field--slim");
       cityInput.placeholder = "Buenos Aires";
       const cityBtn = el("button", "btn btn--chip", "Buscar");
       cityBtn.type = "button";
-      const cityRow = el("div", "settings-row");
       const cityControls = el("span", "inline-controls");
       cityControls.append(cityInput, cityBtn);
-      cityRow.append(el("span", null, "Ciudad"), cityControls);
+      const cityRow = settingRow(
+        "Ciudad",
+        cityControls,
+        `${settings.location.city} (${settings.location.lat}, ${settings.location.lon})`,
+      );
       const geoResults = el("div", "geo-results");
 
       const searchCity = async () => {
@@ -960,7 +1032,8 @@ function openSettings(tab = "appearance") {
               store.remove("kiosco.geo");
               saveSettings();
               refreshWeather(true);
-              openSettings("weather");
+              selectTab("weather");
+              tabButtons.get("weather")?.focus();
             });
             return btn;
           }));
@@ -974,30 +1047,26 @@ function openSettings(tab = "appearance") {
         e.preventDefault();
         searchCity();
       });
-      wrap.append(cityRow, geoResults);
 
-      const ip = el("select", "field field--slim");
-      for (const [value, text] of [["0", "No"], ["1", "Sí"]]) {
-        const opt = document.createElement("option");
-        opt.value = value;
-        opt.textContent = text;
-        ip.append(opt);
-      }
-      ip.value = settings.location.useIp ? "1" : "0";
-      ip.addEventListener("change", () => {
-        settings.location.useIp = ip.value === "1";
+      const ip = switchControl(settings.location.useIp, (v) => {
+        settings.location.useIp = v;
         store.remove("kiosco.geo");
         saveSettings();
         refreshWeather(true);
       });
-      wrap.append(settingRow("Ubicación por IP", ip));
 
-      const info = el("div", "settings-row");
-      info.append(
-        el("span", null, "Ubicación"),
-        el("span", "engine-template", `${settings.location.city} (${settings.location.lat}, ${settings.location.lon})`),
+      wrap.append(
+        settingsSection("Datos",
+          settingRow("Refresco automático", ttl),
+          settingRow("Mostrar edad del dato", age),
+          settingRow("Unidad", unit),
+        ),
+        settingsSection("Ubicación",
+          cityRow,
+          geoResults,
+          settingRow("Ubicación por IP", ip),
+        ),
       );
-      wrap.append(info);
 
       const reset = el("button", "btn btn--chip btn--danger", "Restablecer clima");
       reset.type = "button";
@@ -1008,73 +1077,68 @@ function openSettings(tab = "appearance") {
         saveSettings();
         applyWeatherSettings();
         refreshWeather(true);
-        openSettings("weather");
+        selectTab("weather");
+        tabButtons.get("weather")?.focus();
       });
-      wrap.append(reset);
+      const actions = el("div", "settings-actions");
+      actions.append(reset);
+      wrap.append(actions);
 
       return wrap;
     },
 
     widgets() {
-      const wrap = el("div", "settings-rows");
-      const toggle = (label, key) => {
-        const sel = el("select", "field field--slim");
-        for (const [value, text] of [["1", "Sí"], ["0", "No"]]) {
-          const opt = document.createElement("option");
-          opt.value = value;
-          opt.textContent = text;
-          sel.append(opt);
-        }
-        sel.value = settings.widgets[key] ? "1" : "0";
-        sel.addEventListener("change", () => {
-          settings.widgets[key] = sel.value === "1";
-          saveSettings();
-          applyWidgets();
-        });
-        return settingRow(label, sel);
-      };
-      wrap.append(
-        toggle("Clima en topbar", "weather"),
-        toggle("Historial de búsquedas", "history"),
-      );
+      const wrap = el("div", "settings-groups");
+      const toggle = (label, hint, key) => settingRow(label, switchControl(settings.widgets[key], (v) => {
+        settings.widgets[key] = v;
+        saveSettings();
+        applyWidgets();
+      }), hint);
+      wrap.append(settingsSection("Topbar y overlays",
+        toggle("Clima en topbar", "Muestra el clima actual junto al reloj.", "weather"),
+        toggle("Historial de búsquedas", "Habilita la vista H y el acceso al historial.", "history"),
+      ));
       return wrap;
     },
   };
 
-  function renderTabs() {
-    tabs.replaceChildren(...TABS.map(([id, label], i) => {
-      const b = el("button", "tab" + (id === tab ? " on" : ""));
-      b.type = "button";
-      b.append(el("span", "tab-key", String(i + 1)), label);
-      b.addEventListener("click", () => {
-        tab = id;
-        renderTabs();
-        renderContent();
-        tabs.querySelector(".tab.on")?.focus();
-      });
-      return b;
-    }));
+  TABS.forEach(([id, label], i) => {
+    const b = el("button", "tab");
+    b.type = "button";
+    b.id = `settings-tab-${id}`;
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-controls", content.id);
+    b.append(el("span", "tab-key", String(i + 1)), label);
+    b.addEventListener("click", () => selectTab(id));
+    nav.append(b);
+    tabButtons.set(id, b);
+  });
+
+  function selectTab(id) {
+    tab = id;
+    for (const [tid, btn] of tabButtons) {
+      const on = tid === id;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-selected", String(on));
+      btn.tabIndex = on ? 0 : -1;
+    }
+    content.setAttribute("aria-labelledby", `settings-tab-${id}`);
+    content.replaceChildren(builders[id]?.() ?? el("p", "pending", "En construcción…"));
+    content.scrollTop = 0;
   }
 
-  function renderContent() {
-    content.replaceChildren(builders[tab]?.() ?? el("p", "pending", "En construcción…"));
-  }
-
-  renderTabs();
-  renderContent();
-  box.append(el("h2", null, "Ajustes"), tabs, content, el("p", "overlay-hints", "1–5 tabs · Tab navegar · Esc cerrar"));
   box.addEventListener("keydown", (e) => {
-    if (e.target.matches("input, textarea, select")) return;
+    if (e.target.matches("input, textarea, select, [contenteditable]")) return;
     const n = Number(e.key);
     if (!Number.isInteger(n) || n < 1 || n > TABS.length) return;
     e.preventDefault();
-    tab = TABS[n - 1][0];
-    renderTabs();
-    renderContent();
-    tabs.querySelector(".tab.on")?.focus();
+    selectTab(TABS[n - 1][0]);
+    tabButtons.get(tab)?.focus();
   });
+
+  selectTab(tab);
   showOverlay(box, { replace });
-  tabs.querySelector(".tab.on")?.focus();
+  tabButtons.get(tab)?.focus();
 }
 
 function openItem(item) {
@@ -1085,7 +1149,7 @@ function openItem(item) {
   } else if (item.type === "panel") {
     openPanel(item);
   } else if (item.type === "action" && item.action === "add") {
-    openEditor();
+    openSettings("shortcuts");
   }
 }
 
@@ -1109,7 +1173,10 @@ document.addEventListener("keydown", (e) => {
       const box = field.closest(".panel");
       field.blur();
       if (!overlay.hidden) {
-        (box?.querySelector("button, input, select, textarea") ?? overlay.querySelector("button"))?.focus();
+        const next = [...(box ?? overlay).querySelectorAll("button, input, select, textarea")]
+          .find((n) => n !== field && n.getClientRects().length);
+        if (next) next.focus();
+        else box?.focus();
       } else {
         focusTile();
       }
@@ -1134,7 +1201,7 @@ document.addEventListener("keydown", (e) => {
   }
 
   if (e.key === "e" || e.key === "E") {
-    openEditor();
+    openSettings("shortcuts");
     return;
   }
 
