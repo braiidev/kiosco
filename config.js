@@ -8,14 +8,14 @@ export const config = {
     { id: "whatsapp", icon: "💬", label: "WhatsApp", type: "url", url: "https://web.whatsapp.com" },
     { id: "telegram", icon: "✈️", label: "Telegram", type: "url", url: "https://web.telegram.org" },
     {
-      id: "apps", icon: "🧩", label: "Apps", type: "folder",
+      id: "apps", glyph: "apps", label: "Apps", type: "folder",
       children: [
-        { id: "notes", icon: "📝", label: "Notas", type: "panel", panel: "notes" },
-        { id: "todo", icon: "✅", label: "To-do", type: "panel", panel: "todo" },
-        { id: "weather", icon: "🌤️", label: "Clima", type: "panel", panel: "weather" },
+        { id: "notes", glyph: "notes", label: "Notas", type: "panel", panel: "notes" },
+        { id: "todo", glyph: "todo", label: "To-do", type: "panel", panel: "todo" },
+        { id: "weather", glyph: "weather", label: "Clima", type: "panel", panel: "weather" },
       ],
     },
-    { id: "add", icon: "＋", label: "Añadir atajo", type: "action", action: "add" },
+    { id: "add", glyph: "add", label: "Añadir atajo", type: "action", action: "add" },
   ],
 
   searchEngines: [

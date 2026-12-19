@@ -89,7 +89,7 @@ kbd {
   padding: .6vw 5vw 0;
 }
 .rail {
-  display: grid; gap: 1.4vw; max-height: 29vw; min-height: 0;
+  flex: 1; display: grid; gap: 1.4vw; max-height: 32vw; min-height: 0;
 }
 .tile {
   position: relative; min-height: 0; border-radius: 1.1vw;
@@ -102,7 +102,11 @@ kbd {
   outline: .18vw solid var(--accent);
   box-shadow: 0 0 .5vw var(--accent), 0 0 2.4vw rgba(0, 240, 255, .3);
 }
-.tile .icon { font-size: 3vw; line-height: 1; }
+.tile .icon { font-size: 3vw; line-height: 1; color: #cfcaf2; }
+.icon svg { width: 1em; height: 1em; display: block; }
+.favicon { width: 3vw; height: 3vw; object-fit: contain; border-radius: .4vw; }
+.gear svg { width: 1.4vw; height: 1.4vw; display: block; }
+.mini .favicon { width: 2vw; height: 2vw; }
 .tile .label { font-size: calc(.9vw * var(--font-scale)); color: #c9c4ea; }
 .tile.add { border-style: dashed; border-color: var(--line); color: var(--muted); }
 .tile.add .icon { font-size: 2.4vw; color: var(--accent3); }

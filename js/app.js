@@ -19,6 +19,41 @@ function el(tag, className, text) {
   return node;
 }
 
+const GLYPHS = {
+  apps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>',
+  add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  notes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19h4L19 9l-4-4L5 15v4Z"/><path d="M13 7l4 4"/></svg>',
+  todo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7l2 2 3-4M4 15l2 2 3-4"/><path d="M13 8h7M13 16h7"/></svg>',
+  weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="3"/><path d="M9 3v1M3 9h1M5 5l.7.7M13 5l-.7.7"/><path d="M8 19h9a3 3 0 0 0 0-6 4 4 0 0 0-7.6 1"/></svg>',
+};
+
+function faviconUrl(item) {
+  if (item.favicon) return item.favicon;
+  if (item.type !== "url") return null;
+  try {
+    return new URL(item.url).origin + "/favicon.ico";
+  } catch {
+    return null;
+  }
+}
+
+function iconNode(item) {
+  if (item.glyph && GLYPHS[item.glyph]) {
+    const span = el("span", "icon");
+    span.innerHTML = GLYPHS[item.glyph];
+    return span;
+  }
+  const url = faviconUrl(item);
+  if (url) {
+    const img = el("img", "favicon");
+    img.src = url;
+    img.alt = "";
+    img.addEventListener("error", () => img.replaceWith(el("span", "icon", item.icon ?? "•")), { once: true });
+    return img;
+  }
+  return el("span", "icon", item.icon ?? "•");
+}
+
 /* ---------- overlay ---------- */
 
 function closeOverlay() {
@@ -58,7 +93,7 @@ function openFolder(folder) {
   for (const child of folder.children) {
     const btn = el("button", "mini");
     btn.type = "button";
-    btn.append(el("span", "icon", child.icon), el("span", "label", child.label));
+    btn.append(iconNode(child), el("span", "label", child.label));
     btn.addEventListener("click", () => openItem(child));
     grid.append(btn);
   }
@@ -89,7 +124,7 @@ function renderTile(item) {
   const tile = el("article", "tile");
   if (item.type === "action") tile.classList.add("add");
   tile.tabIndex = 0;
-  tile.append(el("span", "icon", item.icon), el("span", "label", item.label));
+  tile.append(iconNode(item), el("span", "label", item.label));
   tile.addEventListener("click", () => openItem(item));
   return tile;
 }

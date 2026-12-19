@@ -106,3 +106,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-3 — Barra de búsqueda multi-motor (Google default + dropdown) — +1 átomo (A8) — aprobado: sí.
 - OC-4 — Rediseño launcher: rail slide horizontal, tema cyberpunk configurable, ajustes con tabs, carpeta Apps, cards definidas — +1 átomo (A9) y re-scope de A1/A4/A6 — aprobado: sí.
 - OC-5 — Postergar A3 (clima) al final a pedido del usuario — costo 0 (reordenamiento) — aprobado: sí.
+- OC-6 — Favicons reales con fallback, glifos SVG para apps internas y cards del rail más altas (fix de proporción) — costo 0 (sin átomo nuevo) — aprobado: sí.
