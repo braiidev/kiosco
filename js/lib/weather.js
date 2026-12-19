@@ -44,6 +44,7 @@ export function parseWeather(json) {
     isDay: c.is_day !== 0,
     humidity: typeof c.relative_humidity_2m === "number" ? c.relative_humidity_2m : null,
     wind: typeof c.wind_speed_10m === "number" ? c.wind_speed_10m : null,
+    time: typeof c.time === "string" ? c.time : null,
   };
 }
 
@@ -106,10 +107,9 @@ export function parseForecast(json) {
   return { hourly, daily };
 }
 
-export function nextHours(hourly, now, count) {
-  const pad = (v) => String(v).padStart(2, "0");
-  const prefix = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}`;
-  const i = hourly.findIndex((it) => String(it.time ?? "").startsWith(prefix));
+export function nextHours(hourly, nowIso, count) {
+  const prefix = String(nowIso ?? "").slice(0, 13);
+  const i = prefix ? hourly.findIndex((it) => String(it.time ?? "").startsWith(prefix)) : -1;
   const start = i === -1 ? 0 : i;
   return hourly.slice(start, start + count);
 }

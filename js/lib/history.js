@@ -16,3 +16,8 @@ export function addEntry(list, entry, max = 8) {
   const rest = list.filter((e) => e.q.toLowerCase() !== q.toLowerCase());
   return [{ q, engine, at: Number(entry?.at) || Date.now() }, ...rest].slice(0, max);
 }
+
+export function removeEntry(list, q) {
+  const target = String(q ?? "").toLowerCase();
+  return list.filter((e) => e.q.toLowerCase() !== target);
+}

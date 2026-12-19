@@ -75,3 +75,11 @@ con la API del validador W3C:
 - Aplican y faltan: favicons multi-dispositivo, `<noscript>` fallback, manifest/PWA (ya en roadmap),
   `type="search"` en el buscador.
 - No aplican (kiosk local, sin backend ni deploy público): SRI, CSP/HTTPS de servidor, SEO avanzado, i18n.
+
+## Resueltos (2026-12-19)
+
+- **A21**: URLs http(s) (1), race del clima (2), default de background (3), template inválido (4),
+  `type="search"`/`<noscript>` y `role` del historial.
+- **A22**: responsive vertical (`max-height` en paneles) (5), README + `npm start` (6),
+  limpiar historial (7), foco al salir de un input de overlay (8), timezone de `nextHours` (9),
+  roles/aria de tarjetas (10), `cols` del picker único (13).

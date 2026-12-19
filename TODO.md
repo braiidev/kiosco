@@ -101,6 +101,7 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ✅ A19 | Fondos animados | aurora, cortina, lluvia, grid y scanlines configurables | `node --test tests/backdrop.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 2/2 backdrop · STYLE PASS · SMOKE PASS |
 | ✅ A20 | Historial de búsquedas | dedupe por query, tope y badge de motor | `node --test tests/history.test.mjs && bash tests/smoke.sh` | PASS: 3/3 history · SMOKE PASS |
 | ✅ A21 | Fixes de auditoría (críticos) | URL http(s), race clima, default background, template inválido | `node --test tests/shortcuts.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 7/7 shortcuts · STYLE PASS · SMOKE PASS |
+| ✅ A22 | Fixes de auditoría (medios) | foco Esc, historial limpiable, timezone, responsive, README, aria | `node --test tests/history.test.mjs tests/weather.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 16/16 · STYLE PASS · SMOKE PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
@@ -141,3 +142,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-20 — Glassmorphism: blur en paneles/búsqueda/topbar y superficies translúcidas en tiles/minis, con tokens de glass ajustables desde `:root` — costo 0 (sin átomo nuevo) — aprobado: sí.
 - OC-21 — Historial de búsquedas con badge de motor en la barra (máx. 8, dedupe por query) + roadmap reordenado: 3/5/6/7 a bandeja de ideas; próximos 2, PWA, sync y apps — +1 átomo (A20) — aprobado: sí.
 - OC-22 — Fixes de auditoría: validación http(s) de URLs, race del clima, default de background, template inválido en UI, `type=search` y `<noscript>` — +1 átomo (A21) — aprobado: sí.
+- OC-23 — Fixes de auditoría (medios): foco al salir de inputs de overlay, limpiar historial, timezone con hora de la API, responsive vertical, README/start, roles aria y columnas del picker únicas — +1 átomo (A22) — aprobado: sí.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeHistory, addEntry } from "../js/lib/history.js";
+import { normalizeHistory, addEntry, removeEntry } from "../js/lib/history.js";
 
 test("normalizeHistory filtra basura", () => {
   assert.deepEqual(normalizeHistory(null), []);
@@ -37,4 +37,13 @@ test("addEntry ignora vacíos y respeta el máximo", () => {
   for (let i = 0; i < 12; i++) capped = addEntry(capped, { q: `q${i}`, engine: "google" }, 5);
   assert.equal(capped.length, 5);
   assert.equal(capped[0].q, "q11");
+});
+
+test("removeEntry borra por query sin distinguir mayúsculas", () => {
+  const list = [
+    { q: "Kiosco", engine: "google", at: 2 },
+    { q: "clima", engine: "youtube", at: 1 },
+  ];
+  assert.deepEqual(removeEntry(list, "kiosco").map((e) => e.q), ["clima"]);
+  assert.deepEqual(removeEntry(list, "nada"), list);
 });

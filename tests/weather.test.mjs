@@ -8,12 +8,12 @@ import {
 test("parseWeather valida y normaliza la respuesta", () => {
   const ok = parseWeather({
     current: {
-      temperature_2m: 23.4, apparent_temperature: 22, weather_code: 1,
-      is_day: 1, relative_humidity_2m: 55, wind_speed_10m: 12,
+      time: "2026-12-19T15:00", temperature_2m: 23.4, apparent_temperature: 22,
+      weather_code: 1, is_day: 1, relative_humidity_2m: 55, wind_speed_10m: 12,
     },
   });
   assert.deepEqual(ok, {
-    temp: 23.4, feels: 22, code: 1, isDay: true, humidity: 55, wind: 12,
+    temp: 23.4, feels: 22, code: 1, isDay: true, humidity: 55, wind: 12, time: "2026-12-19T15:00",
   });
 
   assert.equal(parseWeather(null), null);
@@ -24,6 +24,7 @@ test("parseWeather valida y normaliza la respuesta", () => {
   assert.equal(min.code, 3);
   assert.equal(min.isDay, false);
   assert.equal(min.feels, null);
+  assert.equal(min.time, null);
 });
 
 test("wmoInfo traduce códigos, día/noche y desconocidos", () => {
@@ -147,10 +148,10 @@ test("nextHours arranca en la hora actual y recorta", () => {
     { time: "2026-12-19T11:00", temp: 3 },
     { time: "2026-12-19T12:00", temp: 4 },
   ];
-  const now = new Date(2026, 11, 19, 10, 30);
-  assert.deepEqual(nextHours(hourly, now, 2).map((h) => h.temp), [2, 3]);
-  assert.deepEqual(nextHours(hourly, now, 99).length, 3);
-  assert.deepEqual(nextHours(hourly, new Date(2020, 0, 1), 2).map((h) => h.temp), [1, 2]);
+  assert.deepEqual(nextHours(hourly, "2026-12-19T10:30", 2).map((h) => h.temp), [2, 3]);
+  assert.deepEqual(nextHours(hourly, "2026-12-19T10:30", 99).length, 3);
+  assert.deepEqual(nextHours(hourly, "2020-01-01T00:00", 2).map((h) => h.temp), [1, 2]);
+  assert.deepEqual(nextHours(hourly, null, 2).map((h) => h.temp), [1, 2]);
 });
 
 test("forecastDays recorta sin romper", () => {

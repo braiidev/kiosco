@@ -70,6 +70,7 @@ function arrowNav(container) {
 
 const CATALOG_KEY = "kiosco.iconCatalog";
 const CATALOG_TTL = 7 * 24 * 60 * 60 * 1000;
+const PICKER_COLS = 8;
 
 function iconByName(name) {
   const span = el("span", "icon");
@@ -144,6 +145,7 @@ function openIconPicker(current, onPick) {
   const filter = el("input", "field");
   filter.placeholder = "Filtrar iconos…";
   const grid = el("div", "picker-grid");
+  grid.style.gridTemplateColumns = `repeat(${PICKER_COLS}, 1fr)`;
   let names = KNOWN_ICONS;
 
   function renderGrid() {
@@ -176,7 +178,7 @@ function openIconPicker(current, onPick) {
     const items = [...grid.querySelectorAll(".picker-item")];
     const i = items.indexOf(e.target);
     if (i === -1) return;
-    const cols = 8;
+    const cols = PICKER_COLS;
     const lengths = [];
     for (let n = 0; n < items.length; n += cols) lengths.push(Math.min(cols, items.length - n));
     const next = nextCell(lengths, Math.floor(i / cols), i % cols, e.key);
@@ -324,7 +326,7 @@ const panels = {
       age.textContent = settings.weather.showAge ? timeAgo(weather.at, Date.now()) : "";
 
       const forecast = weather.forecast ?? { hourly: [], daily: [] };
-      hoursRow.replaceChildren(...nextHours(forecast.hourly, new Date(), settings.weather.forecast?.hours ?? 12).map((h) => {
+      hoursRow.replaceChildren(...nextHours(forecast.hourly, weather.time, settings.weather.forecast?.hours ?? 12).map((h) => {
         const box = el("div", "weather-hour");
         box.append(
           el("span", "hour", h.time.slice(11, 16)),
@@ -977,8 +979,14 @@ weatherEl.addEventListener("keydown", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (e.target.matches?.("input, textarea, select, [contenteditable]")) {
-      e.target.blur();
-      focusTile();
+      const field = e.target;
+      const box = field.closest(".panel");
+      field.blur();
+      if (!overlay.hidden) {
+        (box?.querySelector("button, input, select, textarea") ?? overlay.querySelector("button"))?.focus();
+      } else {
+        focusTile();
+      }
       return;
     }
     closeOverlay();
@@ -1037,6 +1045,8 @@ function renderTile(item) {
   const tile = el("article", "tile");
   if (item.type === "action") tile.classList.add("add");
   tile.tabIndex = 0;
+  tile.setAttribute("role", "button");
+  tile.setAttribute("aria-label", item.label);
   tile.append(iconNode(item), el("span", "label", item.label));
   tile.addEventListener("click", () => openItem(item));
   return tile;
@@ -1097,7 +1107,8 @@ function saveEngines() {
 }
 
 function renderHistory() {
-  historyEl.replaceChildren(...history.map((entry) => {
+  const frag = document.createDocumentFragment();
+  for (const entry of history) {
     const chip = el("button", "history-chip");
     chip.type = "button";
     chip.append(
@@ -1109,8 +1120,19 @@ function renderHistory() {
       if (engines.some((e) => e.id === entry.engine)) engineSelect.value = entry.engine;
       searchInput.focus();
     });
-    return chip;
-  }));
+    frag.append(chip);
+  }
+  if (history.length) {
+    const clear = el("button", "history-chip history-clear", "Limpiar");
+    clear.type = "button";
+    clear.addEventListener("click", () => {
+      history = [];
+      store.remove("kiosco.history");
+      renderHistory();
+    });
+    frag.append(clear);
+  }
+  historyEl.replaceChildren(frag);
 }
 
 function initSearch() {

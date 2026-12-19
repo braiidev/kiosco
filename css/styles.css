@@ -303,7 +303,7 @@ kbd {
 
 /* paneles */
 .panel {
-  width: 38vw;
+  width: 38vw; max-height: 84vh; overflow-y: auto;
   background: var(--glass-bg-strong); border: 1px solid var(--glass-line);
   border-radius: var(--radius-xl); padding: var(--space-6);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
@@ -423,8 +423,7 @@ kbd {
 /* ---------- selector de iconos ---------- */
 .picker { display: flex; flex-direction: column; gap: var(--space-3); }
 .picker-grid {
-  display: grid; grid-template-columns: repeat(8, 1fr);
-  gap: var(--space-2); max-height: 24vw; overflow-y: auto;
+  display: grid; gap: var(--space-2); max-height: 24vw; overflow-y: auto;
 }
 .picker-item {
   aspect-ratio: 1; display: grid; place-items: center;
