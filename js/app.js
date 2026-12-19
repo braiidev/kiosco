@@ -12,6 +12,7 @@ import { mergeSettings, cssVars, THEME_CSS_VARS } from "./lib/settings.js";
 import { ICON_SETS, KNOWN_ICONS, guessIcon, iconUrl, filterCatalog } from "./lib/icons.js";
 import { wmoInfo, parseWeather, isFresh, formatTemp, timeAgo, pickLocation, geocodeUrl, parseGeocoding, applyLocation, parseForecast, nextHours, forecastDays } from "./lib/weather.js";
 import { normalizeEffect, rainColumns } from "./lib/backdrop.js";
+import { normalizeHistory, addEntry } from "./lib/history.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
@@ -22,11 +23,13 @@ const engineSelect = document.querySelector("#engine");
 const searchInput = document.querySelector("#search-input");
 const weatherEl = document.querySelector("#weather");
 const backdrop = document.querySelector("#backdrop");
+const historyEl = document.querySelector("#history");
 const gear = document.querySelector("#gear");
 const pinned = config.pinned ?? [];
 const store = createStore();
 let shortcuts = normalizeShortcuts(store.get("kiosco.shortcuts")) ?? config.shortcuts;
 let engines = normalizeEngines(store.get("kiosco.searchEngines")) ?? config.searchEngines;
+let history = normalizeHistory(store.get("kiosco.history", []));
 let settings = mergeSettings(
   {
     theme: config.theme,
@@ -1089,6 +1092,23 @@ function saveEngines() {
   }
 }
 
+function renderHistory() {
+  historyEl.replaceChildren(...history.map((entry) => {
+    const chip = el("button", "history-chip");
+    chip.type = "button";
+    chip.append(
+      el("span", "history-engine", engineById(engines, entry.engine)?.label ?? entry.engine),
+      el("span", null, entry.q),
+    );
+    chip.addEventListener("click", () => {
+      searchInput.value = entry.q;
+      if (engines.some((e) => e.id === entry.engine)) engineSelect.value = entry.engine;
+      searchInput.focus();
+    });
+    return chip;
+  }));
+}
+
 function initSearch() {
   renderEngineSelect();
   const saved = engineById(
@@ -1112,7 +1132,11 @@ function initSearch() {
     if (e.key !== "Enter") return;
     const engine = engineById(engines, engineSelect.value, config.defaultEngine);
     const url = engine ? buildUrl(engine.template, searchInput.value) : null;
-    if (url) window.open(url, "_blank", "noopener");
+    if (!url) return;
+    history = addEntry(history, { q: searchInput.value, engine: engine.id }, 8);
+    store.set("kiosco.history", history);
+    renderHistory();
+    window.open(url, "_blank", "noopener");
   });
 }
 
@@ -1284,6 +1308,7 @@ tick();
 setInterval(tick, 1000);
 
 initSearch();
+renderHistory();
 applySettings();
 setBackdrop(settings.background.effect);
 render();

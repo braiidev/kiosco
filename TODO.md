@@ -99,19 +99,23 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ✅ A17 | Componentes + styleguide | .btn/.field/.panel unificados y muestrario | `bash tests/style.sh && bash tests/smoke.sh` | PASS: STYLE PASS · SMOKE PASS |
 | ✅ A18 | Themes | 6 presets + custom aplicados por tokens | `node --test tests/settings.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 3/3 settings · STYLE PASS · SMOKE PASS |
 | ✅ A19 | Fondos animados | aurora, cortina, lluvia, grid y scanlines configurables | `node --test tests/backdrop.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 2/2 backdrop · STYLE PASS · SMOKE PASS |
+| ✅ A20 | Historial de búsquedas | dedupe por query, tope y badge de motor | `node --test tests/history.test.mjs && bash tests/smoke.sh` | PASS: 3/3 history · SMOKE PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
-## Siguientes
-- Historial de búsquedas en la barra: últimos buscados con mini-badge del motor usado (opcional).
-- Manejo de pestañas desde el rail (idea del usuario, tema aparte).
+## Próximos (en orden, menor a mayor)
+1. ✅ Historial de búsquedas con badge de motor (A20).
+2. Auditoría general: estilos, estética, diseño, optimizaciones, bugs y cosas mal resueltas (referencia: checklist de auditoría frontend).
+3. Manejo de pestañas desde el rail.
+4. PWA + service worker para offline total.
+5. Sync de notas/to-do entre dispositivos.
+6. Más apps en la carpeta (calculadora, radio, etc.).
+
+## Bandeja de ideas (para mucho después)
 - Clima: alertas derivadas (tormenta/lluvia/viento/extremos) y oficiales (SMN u otras fuentes; verificar API antes de implementar).
-- PWA + service worker para offline total.
 - Script de auto-start kiosko (`chromium --kiosk --noerrdialogs`).
 - Soporte Android TV / control remoto (keymap D-pad).
 - Drag & drop para reordenar accesos.
-- Sync de notas/to-do entre dispositivos.
-- Más apps en la carpeta (calculadora, radio, etc.).
 
 ## OC
 - OC-1 — URLs reales de accesos — costo 0 — aprobado: sí (set: YouTube, Google, Drive, Gmail, Calendar, WhatsApp, Telegram, Apps).
@@ -134,3 +138,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-18 — Themes: 6 presets (cyber, midnight, ember, matrix, synthwave, paper) + custom desde Ajustes > Apariencia, con capas alpha derivadas por `color-mix` — +1 átomo (A18) — aprobado: sí.
 - OC-19 — Fondos animados: aurora, cortina/barrido, lluvia digital (canvas), grid synthwave y scanlines, elegibles desde Apariencia; respetan `prefers-reduced-motion` — +1 átomo (A19) — aprobado: sí.
 - OC-20 — Glassmorphism: blur en paneles/búsqueda/topbar y superficies translúcidas en tiles/minis, con tokens de glass ajustables desde `:root` — costo 0 (sin átomo nuevo) — aprobado: sí.
+- OC-21 — Historial de búsquedas con badge de motor en la barra (máx. 8, dedupe por query) + roadmap reordenado: 3/5/6/7 a bandeja de ideas; próximos 2, PWA, sync y apps — +1 átomo (A20) — aprobado: sí.

@@ -54,8 +54,8 @@
   --glass-bg: color-mix(in srgb, var(--surface-1) 55%, transparent);
   --glass-bg-strong: color-mix(in srgb, var(--surface-1) 78%, transparent);
   --glass-line: color-mix(in srgb, var(--color-text) 10%, transparent);
-  --glass-tile-1: color-mix(in srgb, var(--surface-1) 82%, transparent);
-  --glass-tile-2: color-mix(in srgb, var(--surface-2) 82%, transparent);
+  --glass-tile-1: color-mix(in srgb, var(--surface-1) 20%, transparent);
+  --glass-tile-2: color-mix(in srgb, var(--surface-2) 50%, transparent);
 
   /* tipografía (escala × font-scale) */
   --font-scale: 1;
@@ -234,6 +234,22 @@ kbd {
   background: var(--surface-1); border: 1px solid var(--color-line);
   border-radius: var(--radius-xs); padding: var(--space-1) var(--space-2);
 }
+
+/* historial de búsquedas */
+.history {
+  display: flex; justify-content: center; flex-wrap: wrap;
+  gap: var(--space-2); padding: var(--space-2) var(--space-11) 0;
+}
+.history:empty { display: none; }
+.history-chip {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  font-family: inherit; font-size: var(--text-xs); color: var(--color-soft);
+  background: var(--surface-faint); border: 1px solid var(--color-line-soft);
+  border-radius: var(--radius-pill); padding: var(--space-1) var(--space-3);
+  cursor: pointer; transition: border-color var(--t-fast), color var(--t-fast);
+}
+.history-chip:hover { border-color: var(--color-primary); color: var(--color-text); }
+.history-engine { color: var(--color-tertiary); text-transform: uppercase; letter-spacing: .05em; }
 
 /* ---------- rail ---------- */
 .railwrap {
