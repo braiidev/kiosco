@@ -8,7 +8,7 @@ import { buildUrl, engineById, cycleEngine, normalizeEngines, addEngine, removeE
 import {
   normalizeShortcuts, addShortcut, removeShortcut, moveShortcut, updateShortcut,
 } from "./lib/shortcuts.js";
-import { mergeSettings, cssVars } from "./lib/settings.js";
+import { mergeSettings, cssVars, THEME_CSS_VARS } from "./lib/settings.js";
 import { ICON_SETS, KNOWN_ICONS, guessIcon, iconUrl, filterCatalog } from "./lib/icons.js";
 import { wmoInfo, parseWeather, isFresh, formatTemp, timeAgo, pickLocation, geocodeUrl, parseGeocoding, applyLocation, parseForecast, nextHours, forecastDays } from "./lib/weather.js";
 
@@ -491,8 +491,10 @@ function openEditor() {
 
 function applySettings() {
   const root = document.documentElement;
-  for (const [cssVar, value] of Object.entries(cssVars(settings.theme))) {
-    root.style.setProperty(cssVar, value);
+  const vars = cssVars(settings.theme);
+  for (const cssVar of THEME_CSS_VARS) {
+    if (vars[cssVar] == null) root.style.removeProperty(cssVar);
+    else root.style.setProperty(cssVar, vars[cssVar]);
   }
   perPage = settings.layout.columns * settings.layout.rows;
   page = pageFor(focus, perPage);

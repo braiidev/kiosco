@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeSettings, cssVars } from "../js/lib/settings.js";
+import { mergeSettings, cssVars, THEME_CSS_VARS } from "../js/lib/settings.js";
 
 test("mergeSettings mantiene defaults y aplica overrides por sección", () => {
   const defaults = {
@@ -30,6 +30,12 @@ test("mergeSettings tolera null/undefined", () => {
   const d = { theme: { accent: "#0ff" } };
   assert.deepEqual(mergeSettings(d, null).theme, d.theme);
   assert.equal(mergeSettings(null, { weather: { ttlMin: 10 } }).weather.ttlMin, 10);
+});
+
+test("THEME_CSS_VARS cubre todas las variables mapeadas y sin repetir", () => {
+  assert.ok(THEME_CSS_VARS.includes("--color-primary"));
+  assert.ok(THEME_CSS_VARS.includes("--surface-1"));
+  assert.equal(new Set(THEME_CSS_VARS).size, THEME_CSS_VARS.length);
 });
 
 test("cssVars mapea solo claves conocidas", () => {
