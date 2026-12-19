@@ -447,7 +447,7 @@ kbd {
 
 /* ---------- ajustes: panel de dos columnas ---------- */
 .panel--settings {
-  width: 64vw; max-height: 86vh; padding: 0; overflow: hidden;
+  width: 64vw; height: 86vh; max-height: 86vh; padding: 0; overflow: hidden;
   display: flex; flex-direction: column;
 }
 .settings-head {

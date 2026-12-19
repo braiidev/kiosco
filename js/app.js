@@ -248,6 +248,7 @@ function moveSpatial(scope, from, key) {
     if (li !== -1) {
       const localNext = nearestInDirection(localItems.map((n) => n.getBoundingClientRect()), li, key);
       if (localNext !== -1) next = items.indexOf(localItems[localNext]);
+      else if (key === "ArrowUp" || key === "ArrowDown") return;
     }
   }
   if (next === -1) {
@@ -426,7 +427,7 @@ const panels = {
               save();
               renderList({ focus: true });
             });
-          } else if (e.key === "Delete" || e.key === "Backspace") {
+          } else if (e.key === "Delete" || e.key === "Backspace" || e.key === "x" || e.key === "X") {
             e.preventDefault();
             apply(removeTodo(items, it.id));
           }
@@ -527,8 +528,8 @@ const panels = {
     refresh.addEventListener("click", async () => {
       if (refresh.disabled) return;
       refresh.disabled = true;
-      refresh.textContent = "…";
-      status.textContent = "Actualizando…";
+      refresh.textContent = "...";
+      status.textContent = "";
       const result = await refreshWeather(true);
       refresh.disabled = false;
       clearTimeout(resetTimer);
@@ -822,6 +823,7 @@ function openSettings(tab = "appearance") {
   nav.setAttribute("aria-label", "Secciones de ajustes");
   const content = el("div", "settings-content");
   content.id = "settings-content";
+  content.dataset.nav = "content";
   content.setAttribute("role", "tabpanel");
   content.tabIndex = -1;
   const main = el("div", "settings-main");
@@ -1270,7 +1272,10 @@ document.addEventListener("keydown", (e) => {
     closeOverlay();
     return;
   }
-  if (e.target.matches?.("input, textarea, select, [contenteditable]")) return;
+  if (e.target.matches?.("input, textarea, select, [contenteditable]")) {
+    const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
+    if (!vertical || !e.target.closest?.(".settings-content") || e.target.matches("textarea, [contenteditable]")) return;
+  }
 
   if (!overlay.hidden) {
     if (ARROW_KEYS.includes(e.key) && !e.defaultPrevented) {

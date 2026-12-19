@@ -249,9 +249,14 @@ try {
   const todoText = await page.locator(".todo-item .todo-text").first().innerText();
   check("To-do: E edita el texto", editingInline && todoText === "comprar pan integral", todoText);
   await page.locator(".todo-item").first().focus();
+  await page.keyboard.press("x");
+  const todoAfterX = await page.locator(".todo-item").count();
+  await taskInput.fill("otra tarea");
+  await taskInput.press("Enter");
+  await page.locator(".todo-item").first().focus();
   await page.keyboard.press("Delete");
-  const todoLeft = await page.locator(".todo-item").count();
-  check("To-do: Supr borra la tarea", todoLeft === 0, String(todoLeft));
+  const todoAfterSupr = await page.locator(".todo-item").count();
+  check("To-do: X y Supr borran la tarea", todoAfterX === 0 && todoAfterSupr === 0, `x=${todoAfterX} supr=${todoAfterSupr}`);
 
   // M · A29 Historial: listbox, × por fila y limpiar.
   await reset();
@@ -310,6 +315,35 @@ try {
   await page.locator(".panel-close").click();
   const closedByX = await page.evaluate(() => document.querySelector("#overlay").hidden);
   check("el × cierra el overlay", closedByX);
+
+  // P · A30: Ajustes mantiene tamaño y la columna 2 se recorre entera.
+  await reset();
+  await openSettings();
+  const sizes = [];
+  for (const n of ["1", "2", "3", "4", "5"]) {
+    await page.keyboard.press(n);
+    const b = await page.locator(".panel--settings").boundingBox();
+    sizes.push({ n, w: Math.round(b.width), h: Math.round(b.height) });
+  }
+  check("Ajustes mantiene ancho y alto entre secciones", sizes.every((x) => x.w === sizes[0].w && x.h === sizes[0].h), JSON.stringify(sizes));
+
+  await page.keyboard.press("1");
+  await page.locator(".settings-content select, .settings-content input, .settings-content button").first().focus();
+  let leftColumn = false;
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("ArrowDown");
+    if (!(await page.evaluate(() => Boolean(document.activeElement?.closest(".settings-content"))))) {
+      leftColumn = true;
+      break;
+    }
+  }
+  const atBottom = await page.evaluate(() => {
+    const items = [...document.querySelectorAll(
+      ".settings-content button, .settings-content input, .settings-content select, .settings-content textarea, .settings-content a[href], .settings-content [tabindex]:not([tabindex='-1'])",
+    )].filter((n) => n.getClientRects().length);
+    return items.indexOf(document.activeElement) === items.length - 1;
+  });
+  check("↓ recorre toda la columna 2 sin saltar a la columna 1", !leftColumn && atBottom, `leftColumn=${leftColumn} atBottom=${atBottom}`);
 } finally {
   await browser?.close();
   server.kill();

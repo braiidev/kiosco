@@ -140,3 +140,7 @@ con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
   y `updateTodo` testeado; Historial como listbox con `aria-activedescendant`, × por fila y botón
   Limpiar; Clima con loader `…`, `✓` y error visible (`aria-live`), `refreshWeather` devuelve estado;
   × de cierre en todos los paneles.
+- **A30** (UX 3, 15): Ajustes con tamaño fijo (`64vw × 86vh`) entre secciones; dentro de la columna
+  de contenido `↑/↓` quedan en esa columna (y atraviesan selects/ranges, que conservan `←/→` para
+  editar); To-do borra con `X` o `Supr`; el clima muestra `...` mientras carga, sin el texto
+  "Actualizando…".
