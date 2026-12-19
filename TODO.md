@@ -95,6 +95,7 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ✅ A13 | Clima: ciudad + conversor | geocoding de ciudad y unidad °C/°F | `node --test tests/weather.test.mjs && bash tests/smoke.sh` | PASS: 9/9 weather · SMOKE PASS |
 | ✅ A14 | Pronóstico 12 h / 5 días | parseo hourly/daily, ventana y recorte | `node --test tests/weather.test.mjs && bash tests/smoke.sh` | PASS: 12/12 weather · SMOKE PASS |
 | ✅ A15 | Gramática de teclado | flechas en editores, Enter activa, Esc por niveles, tabs 1–5 | `node --test tests/nav.test.mjs && bash tests/smoke.sh` | PASS: 7/7 nav · SMOKE PASS |
+| ✅ A16 | Tokens de diseño | escala única y CSS migrado sin valores mágicos | `bash tests/style.sh && bash tests/smoke.sh` | PASS: STYLE PASS · SMOKE PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
@@ -125,3 +126,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-13 — Clima: búsqueda de ciudad (geocoding Open-Meteo) y conversor °C/°F desde Ajustes > Clima — +1 átomo (A13) — aprobado: sí.
 - OC-14 — Clima: pronóstico de próximas 12 h y 5 días en el panel (configurable) — +1 átomo (A14) — aprobado: sí. Alertas derivadas y oficiales (SMN u otras) quedan anotadas para después.
 - OC-15 — Gramática de teclado normalizada: flechas en editores, Enter activa, Esc sube un nivel, dígitos 1–5 para tabs, foco restaurado y hints por overlay — +1 átomo (A15) — aprobado: sí.
+- OC-16 — Sistema de diseño: tokens (color, tipografía, espacio, radio, icono) + migración del CSS + pulido (focus ring único, transiciones) y verificación `tests/style.sh` — +1 átomo (A16) — aprobado: sí.

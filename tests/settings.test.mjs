@@ -34,7 +34,7 @@ test("mergeSettings tolera null/undefined", () => {
 
 test("cssVars mapea solo claves conocidas", () => {
   assert.deepEqual(cssVars({ accent: "#0ff", fontScale: 1.2, desconocida: "x" }), {
-    "--accent": "#0ff",
+    "--color-primary": "#0ff",
     "--font-scale": "1.2",
   });
   assert.deepEqual(cssVars(), {});

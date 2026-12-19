@@ -13,9 +13,9 @@ export function mergeSettings(defaults, overrides) {
 
 export function cssVars(theme = {}) {
   const map = {
-    accent: "--accent",
-    accent2: "--accent2",
-    bg: "--bg",
+    accent: "--color-primary",
+    accent2: "--color-secondary",
+    bg: "--color-bg",
     fontScale: "--font-scale",
     overlayOpacity: "--overlay-opacity",
   };
