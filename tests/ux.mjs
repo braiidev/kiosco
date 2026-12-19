@@ -30,11 +30,15 @@ let browser;
 try {
   await waitForServer(`${base}/index.html`);
   browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const context = await browser.newContext({
+    viewport: { width: 1920, height: 1080 },
+    serviceWorkers: "block",
+  });
+  const page = await context.newPage();
   page.on("pageerror", (error) => console.log(`pageerror: ${error}`));
 
   // Hermeticidad: los tests no pegan al CDN de iconos.
-  await page.route("**/api.iconify.design/**", (route) => {
+  const stubIcons = (target) => target.route("**/api.iconify.design/**", (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith(".svg")) {
       return route.fulfill({
@@ -48,6 +52,7 @@ try {
       body: JSON.stringify({ categories: {}, uncategorized: ["test-0", "test-1"] }),
     });
   });
+  await stubIcons(page);
 
   const reset = async () => {
     await page.goto(`${base}/index.html`);
@@ -464,6 +469,23 @@ try {
   await page.keyboard.press("g");
   await page.waitForSelector(".settings-nav");
   check("?lite=1 no rompe la interacción", true);
+
+  // V · A36: PWA offline con service worker.
+  const pwaContext = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  const pwa = await pwaContext.newPage();
+  await stubIcons(pwa);
+  await pwa.goto(`${base}/index.html`);
+  await pwa.waitForSelector(".tile");
+  await pwa.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await pwa.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 10000 });
+  await pwaContext.setOffline(true);
+  await pwa.reload();
+  await pwa.waitForSelector(".tile");
+  await pwa.keyboard.press("g");
+  await pwa.waitForSelector(".settings-nav");
+  check("offline: la app carga y abre Ajustes sin red", true);
+  await pwaContext.setOffline(false);
+  await pwaContext.close();
 } finally {
   await browser?.close();
   server.kill();

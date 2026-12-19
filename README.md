@@ -56,3 +56,4 @@ npm run ux      # navegador real (Playwright): foco, Esc por niveles, flechas, a
 
 - `index.html` / `css/styles.css` / `js/app.js` + `js/lib/*` (lógica pura testeable).
 - `config.js` · `styleguide.html` (muestrario de UI) · `AUDIT.md` · `TODO.md` (roadmap y átomos).
+- `sw.js` + `manifest.webmanifest`: PWA offline. Al cambiar el shell, subir `VERSION` en `sw.js`.

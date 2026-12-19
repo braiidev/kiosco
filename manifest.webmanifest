@@ -1,0 +1,13 @@
+{
+  "name": "Kiosco Web",
+  "short_name": "Kiosco",
+  "description": "Launcher de kiosco: accesos, clima, buscador, notas y to-do.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#06050c",
+  "theme_color": "#06050c",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

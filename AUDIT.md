@@ -158,3 +158,6 @@ con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
   con Keyboard Lock: solo `F` togglea y `Esc` no hace nada dentro.
 - **A35**: `?lite=1` como override de sesión para diagnosticar rendimiento: fondo sin animar,
   sin `backdrop-filter`, sin transiciones y sin glows/sombras grandes.
+- **A36**: PWA con manifest y service worker híbrido acotado (shell precacheado, navegación
+  network-first, assets stale-while-revalidate, runtime de Iconify con tope de 80 y limpieza por
+  versión); verificado en navegador real cortando la red y recargando.

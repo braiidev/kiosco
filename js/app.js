@@ -1833,3 +1833,11 @@ render();
 renderWeather();
 refreshWeather();
 applyWeatherSettings();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {
+      /* file:// o navegador sin soporte */
+    });
+  });
+}

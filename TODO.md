@@ -115,6 +115,7 @@ Estilo: tokens en `css/styles.css` + muestrario en `styleguide.html`.
 | ✅ A33 | Iconos sin martillar el CDN | tests herméticos (route al CDN) + lazy/async en previews | `bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: STYLE PASS · SMOKE PASS · UX PASS |
 | ✅ A34 | Iconos offline + limpieza + fullscreen | cache de SVG en storage, CSS muerto fuera, F único toggle | `node --test tests/iconcache.test.mjs && bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: 4/4 · STYLE PASS · SMOKE PASS · UX PASS |
 | ✅ A35 | Modo lite por URL | `?lite=1` apaga fondo, glass, animaciones y glows | `bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: STYLE PASS · SMOKE PASS · UX PASS |
+| ✅ A36 | PWA + service worker | manifest, shell precacheado, HTML network-first, runtime de iconos acotado, offline verificado | `bash tests/smoke.sh && bash tests/style.sh && npm run ux` | PASS: SMOKE PASS · STYLE PASS · UX PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
@@ -122,7 +123,7 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 1. ✅ Historial de búsquedas con badge de motor (A20).
 2. ✅ Auditoría general → informe en `AUDIT.md` (hallazgos y prioridad sugerida ahí; fixes a resolver antes de seguir).
 3. Manejo de pestañas desde el rail.
-4. PWA + service worker para offline total.
+4. ✅ PWA + service worker para offline total (A36).
 5. Sync de notas/to-do entre dispositivos.
 6. Más apps en la carpeta (calculadora, radio, etc.).
 
@@ -168,3 +169,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-33 — Tests herméticos de iconos (interceptar `api.iconify.design`, evitar el 429 por volumen) + `loading=lazy`/`decoding=async` en las previews del picker — +1 átomo (A33) — aprobado: sí (pedido al reportar el 429).
 - OC-34 — Cache local de SVG de iconos, limpieza de CSS muerto y fullscreen solo con `F` (`Esc` ignorado dentro de fullscreen) — +1 átomo (A34) — aprobado: sí.
 - OC-35 — Modo lite por URL (`?lite=1`): fondo animado, glass, animaciones y glows apagados para diagnosticar rendimiento en el kiosco — +1 átomo (A35) — aprobado: sí.
+- OC-36 — PWA: manifest + service worker híbrido acotado (shell precacheado, navegación network-first, assets stale-while-revalidate, runtime de Iconify con tope) y registro en app.js — +1 átomo (A36) — aprobado: sí.
