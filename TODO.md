@@ -133,3 +133,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-17 — Componentes unificados (`.btn` con variantes, `.field`, `.panel` con tamaños) + `styleguide.html` como muestrario vivo — +1 átomo (A17) — aprobado: sí.
 - OC-18 — Themes: 6 presets (cyber, midnight, ember, matrix, synthwave, paper) + custom desde Ajustes > Apariencia, con capas alpha derivadas por `color-mix` — +1 átomo (A18) — aprobado: sí.
 - OC-19 — Fondos animados: aurora, cortina/barrido, lluvia digital (canvas), grid synthwave y scanlines, elegibles desde Apariencia; respetan `prefers-reduced-motion` — +1 átomo (A19) — aprobado: sí.
+- OC-20 — Glassmorphism: blur en paneles/búsqueda/topbar y superficies translúcidas en tiles/minis, con tokens de glass ajustables desde `:root` — costo 0 (sin átomo nuevo) — aprobado: sí.

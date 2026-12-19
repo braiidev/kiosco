@@ -49,6 +49,14 @@
   --glow-secondary: 0 0 .6vw var(--secondary-glow);
   --shadow-inset: inset 0 0 1.5vw var(--tertiary-soft);
 
+  /* glass */
+  --glass-blur: .8vw;
+  --glass-bg: color-mix(in srgb, var(--surface-1) 55%, transparent);
+  --glass-bg-strong: color-mix(in srgb, var(--surface-1) 78%, transparent);
+  --glass-line: color-mix(in srgb, var(--color-text) 10%, transparent);
+  --glass-tile-1: color-mix(in srgb, var(--surface-1) 82%, transparent);
+  --glass-tile-2: color-mix(in srgb, var(--surface-2) 82%, transparent);
+
   /* tipografía (escala × font-scale) */
   --font-scale: 1;
   --text-xs: calc(.7vw * var(--font-scale));
@@ -168,8 +176,10 @@ body {
 .top-right { display: flex; align-items: center; gap: var(--space-4); }
 .weather {
   font-size: var(--text-xl); display: flex; align-items: center; gap: var(--space-2);
-  background: var(--surface-bar); border: 1px solid var(--color-line);
+  background: var(--glass-bg); border: 1px solid var(--glass-line);
   border-radius: var(--radius-pill); padding: var(--space-2) var(--space-4);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
   cursor: pointer; transition: border-color var(--t-fast);
 }
 .weather .icon { width: var(--icon-md); height: var(--icon-md); color: var(--color-primary); }
@@ -179,7 +189,9 @@ body {
 .gear {
   width: var(--space-8); height: var(--space-8); border-radius: 50%;
   display: grid; place-items: center; font-size: var(--text-xl);
-  background: var(--surface-1); border: 1px solid var(--color-line);
+  background: var(--glass-bg); border: 1px solid var(--glass-line);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
   color: var(--color-muted); cursor: pointer; font-family: inherit;
   transition: border-color var(--t-fast), color var(--t-fast);
 }
@@ -190,9 +202,11 @@ body {
 .searchrow { display: flex; justify-content: center; padding: var(--space-5) 0 0; }
 .search {
   display: flex; align-items: center; gap: var(--space-3); width: 50vw;
-  background: var(--surface-glass); border: 1px solid var(--color-line);
+  background: var(--glass-bg); border: 1px solid var(--glass-line);
   border-radius: var(--radius-pill);
   padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
   box-shadow: var(--shadow-inset);
 }
 .engine-wrap { position: relative; display: flex; align-items: center; }
@@ -229,7 +243,7 @@ kbd {
 .rail { flex: 1; display: grid; gap: var(--space-6); max-height: 32vw; min-height: 0; }
 .tile {
   position: relative; min-height: 0; border-radius: var(--radius-xl);
-  background: linear-gradient(160deg, var(--surface-1), var(--surface-2));
+  background: linear-gradient(160deg, var(--glass-tile-1), var(--glass-tile-2));
   border: 1px solid var(--color-line-soft);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: var(--space-2); cursor: pointer; outline: none;
@@ -274,8 +288,10 @@ kbd {
 /* paneles */
 .panel {
   width: 38vw;
-  background: var(--surface-3); border: 1px solid var(--color-line);
+  background: var(--glass-bg-strong); border: 1px solid var(--glass-line);
   border-radius: var(--radius-xl); padding: var(--space-6);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
   box-shadow: var(--shadow-panel);
 }
 .panel--sm { width: 30vw; }
@@ -288,7 +304,7 @@ kbd {
 .apps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); }
 .mini {
   height: 7.5vw; border-radius: var(--radius-lg);
-  background: linear-gradient(160deg, var(--surface-1), var(--surface-2));
+  background: linear-gradient(160deg, var(--glass-tile-1), var(--glass-tile-2));
   border: 1px solid var(--color-line-soft); color: var(--color-text);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: var(--space-2); font-family: inherit; cursor: pointer;
