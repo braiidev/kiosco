@@ -10,7 +10,7 @@ import {
 } from "./lib/shortcuts.js";
 import { mergeSettings, cssVars } from "./lib/settings.js";
 import { ICON_SETS, KNOWN_ICONS, guessIcon, iconUrl, filterCatalog } from "./lib/icons.js";
-import { wmoInfo, parseWeather, isFresh, formatTemp, timeAgo, pickLocation, geocodeUrl, parseGeocoding, applyLocation } from "./lib/weather.js";
+import { wmoInfo, parseWeather, isFresh, formatTemp, timeAgo, pickLocation, geocodeUrl, parseGeocoding, applyLocation, parseForecast, nextHours, forecastDays } from "./lib/weather.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
@@ -246,6 +246,8 @@ const panels = {
     const now = el("div", "weather-now");
     const meta = el("p", "weather-meta");
     const age = el("p", "weather-age");
+    const hoursRow = el("div", "weather-hours");
+    const daysList = el("div", "weather-days");
     const refresh = el("button", "chip", "Refrescar");
     refresh.type = "button";
     refresh.dataset.autofocus = "";
@@ -255,6 +257,8 @@ const panels = {
         now.textContent = "—";
         meta.textContent = "Sin datos";
         age.textContent = "";
+        hoursRow.replaceChildren();
+        daysList.replaceChildren();
         return;
       }
       const info = wmoInfo(weather.code, weather.isDay);
@@ -267,6 +271,28 @@ const panels = {
         weather.wind != null ? `${Math.round(weather.wind)} km/h` : null,
       ].filter(Boolean).join(" · ");
       age.textContent = settings.weather.showAge ? timeAgo(weather.at, Date.now()) : "";
+
+      const forecast = weather.forecast ?? { hourly: [], daily: [] };
+      hoursRow.replaceChildren(...nextHours(forecast.hourly, new Date(), settings.weather.forecast?.hours ?? 12).map((h) => {
+        const box = el("div", "weather-hour");
+        box.append(
+          el("span", "hour", h.time.slice(11, 16)),
+          iconByName(wmoInfo(h.code ?? 3, true).icon),
+          el("span", "temp", formatTemp(h.temp, settings.weather.unit)),
+          el("span", "pop", h.pop != null ? `${h.pop}%` : ""),
+        );
+        return box;
+      }));
+      daysList.replaceChildren(...forecastDays(forecast.daily, settings.weather.forecast?.days ?? 5).map((d) => {
+        const row = el("div", "weather-day");
+        row.append(
+          el("span", "day", formatDate(new Date(d.date + "T12:00"))),
+          iconByName(wmoInfo(d.code ?? 3, true).icon),
+          el("span", "temp", `${formatTemp(d.max, settings.weather.unit)} / ${formatTemp(d.min, settings.weather.unit)}`),
+          el("span", "pop", d.pop != null ? `${d.pop}%` : ""),
+        );
+        return row;
+      }));
     }
 
     refresh.addEventListener("click", async () => {
@@ -275,7 +301,7 @@ const panels = {
     });
 
     paint();
-    wrap.append(now, meta, age, refresh);
+    wrap.append(now, meta, age, hoursRow, daysList, refresh);
     return wrap;
   },
 };
@@ -1016,13 +1042,26 @@ async function refreshWeather(force = false) {
 
   weatherBusy = true;
   try {
+    const hours = settings.weather.forecast?.hours ?? 12;
+    const days = settings.weather.forecast?.days ?? 5;
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`
       + "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m"
+      + "&hourly=temperature_2m,weather_code,precipitation_probability"
+      + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+      + `&forecast_hours=${hours}&forecast_days=${days}`
       + "&timezone=auto";
     const res = await fetchWithTimeout(url, settings.weather.timeoutMs ?? 10000);
-    const parsed = parseWeather(await res.json());
+    const data = await res.json();
+    const parsed = parseWeather(data);
     if (!parsed) return;
-    weather = { ...parsed, city: loc.city, lat: loc.lat, lon: loc.lon, at: Date.now() };
+    weather = {
+      ...parsed,
+      forecast: parseForecast(data),
+      city: loc.city,
+      lat: loc.lat,
+      lon: loc.lon,
+      at: Date.now(),
+    };
     store.set("kiosco.weather", weather);
     renderWeather();
   } catch {

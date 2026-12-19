@@ -93,6 +93,7 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ✅ A11 | Búsqueda por teclado + gestión | ↑/↓ cicla, Esc sale del input y motores editables | `node --test tests/search.test.mjs && bash tests/smoke.sh` | PASS: 10/10 search · SMOKE PASS |
 | ✅ A12 | Clima configurable | W, tab Clima, refresco 10m–1d, timeout 10 s | `node --test tests/settings.test.mjs tests/weather.test.mjs && bash tests/smoke.sh` | PASS: 9/9 · SMOKE PASS |
 | ✅ A13 | Clima: ciudad + conversor | geocoding de ciudad y unidad °C/°F | `node --test tests/weather.test.mjs && bash tests/smoke.sh` | PASS: 9/9 weather · SMOKE PASS |
+| ✅ A14 | Pronóstico 12 h / 5 días | parseo hourly/daily, ventana y recorte | `node --test tests/weather.test.mjs && bash tests/smoke.sh` | PASS: 12/12 weather · SMOKE PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
@@ -100,7 +101,7 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - DEUDA: editor de accesos sin navegación por teclado (las filas inline se activan con mouse); falta flechas + Enter.
 - Historial de búsquedas en la barra: últimos buscados con mini-badge del motor usado (opcional).
 - Manejo de pestañas desde el rail (idea del usuario, tema aparte).
-- Clima: pronóstico horario/diario, alertas.
+- Clima: alertas derivadas (tormenta/lluvia/viento/extremos) y oficiales (SMN u otras fuentes; verificar API antes de implementar).
 - PWA + service worker para offline total.
 - Script de auto-start kiosko (`chromium --kiosk --noerrdialogs`).
 - Soporte Android TV / control remoto (keymap D-pad).
@@ -122,3 +123,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-11 — A3: ubicación por config o IP (`useIp`), buckets de edad del dato ("hace …") y Celsius por defecto — mismo átomo (A3) — aprobado: sí.
 - OC-12 — Clima configurable: `W` abre el panel, `Enter` refresca, pestaña Clima propia, refresco 10 m–1 día (default 15 m), mostrar edad, ubicación por IP y timeout 10 s — +1 átomo (A12) — aprobado: sí.
 - OC-13 — Clima: búsqueda de ciudad (geocoding Open-Meteo) y conversor °C/°F desde Ajustes > Clima — +1 átomo (A13) — aprobado: sí.
+- OC-14 — Clima: pronóstico de próximas 12 h y 5 días en el panel (configurable) — +1 átomo (A14) — aprobado: sí. Alertas derivadas y oficiales (SMN u otras) quedan anotadas para después.

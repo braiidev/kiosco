@@ -41,5 +41,5 @@ export const config = {
 
   location: { city: "Buenos Aires", lat: -34.6, lon: -58.4, useIp: false },
 
-  weather: { ttlMin: 15, showAge: true, unit: "c", timeoutMs: 10000 },
+  weather: { ttlMin: 15, showAge: true, unit: "c", timeoutMs: 10000, forecast: { hours: 12, days: 5 } },
 };

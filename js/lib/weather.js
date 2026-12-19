@@ -82,6 +82,42 @@ export function applyLocation(location, place) {
   return { ...location, city: place.city, lat: place.lat, lon: place.lon, useIp: false };
 }
 
+export function parseForecast(json) {
+  const h = json?.hourly ?? {};
+  const d = json?.daily ?? {};
+
+  const hourly = (Array.isArray(h.time) ? h.time : [])
+    .map((time, i) => ({
+      time,
+      temp: typeof h.temperature_2m?.[i] === "number" ? h.temperature_2m[i] : null,
+      code: typeof h.weather_code?.[i] === "number" ? h.weather_code[i] : null,
+      pop: typeof h.precipitation_probability?.[i] === "number" ? h.precipitation_probability[i] : null,
+    }))
+    .filter((it) => it.temp != null);
+
+  const daily = (Array.isArray(d.time) ? d.time : []).map((date, i) => ({
+    date,
+    code: typeof d.weather_code?.[i] === "number" ? d.weather_code[i] : null,
+    max: typeof d.temperature_2m_max?.[i] === "number" ? d.temperature_2m_max[i] : null,
+    min: typeof d.temperature_2m_min?.[i] === "number" ? d.temperature_2m_min[i] : null,
+    pop: typeof d.precipitation_probability_max?.[i] === "number" ? d.precipitation_probability_max[i] : null,
+  }));
+
+  return { hourly, daily };
+}
+
+export function nextHours(hourly, now, count) {
+  const pad = (v) => String(v).padStart(2, "0");
+  const prefix = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}`;
+  const i = hourly.findIndex((it) => String(it.time ?? "").startsWith(prefix));
+  const start = i === -1 ? 0 : i;
+  return hourly.slice(start, start + count);
+}
+
+export function forecastDays(daily, count) {
+  return daily.slice(0, count);
+}
+
 export function timeAgo(at, now) {
   const diff = Math.max(0, now - at);
   const min = Math.floor(diff / 60000);

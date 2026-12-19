@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   wmoInfo, parseWeather, isFresh, formatTemp, timeAgo, pickLocation,
-  geocodeUrl, parseGeocoding, applyLocation,
+  geocodeUrl, parseGeocoding, applyLocation, parseForecast, nextHours, forecastDays,
 } from "../js/lib/weather.js";
 
 test("parseWeather valida y normaliza la respuesta", () => {
@@ -111,4 +111,49 @@ test("applyLocation fija la ciudad y apaga useIp", () => {
   );
   assert.equal(applyLocation(location, null), location);
   assert.equal(applyLocation(location, { city: "X", lat: NaN, lon: 0 }), location);
+});
+
+test("parseForecast normaliza hourly/daily y filtra filas sin temp", () => {
+  const { hourly, daily } = parseForecast({
+    hourly: {
+      time: ["2026-12-19T10:00", "2026-12-19T11:00", "2026-12-19T12:00"],
+      temperature_2m: [21, null, 23],
+      weather_code: [1, 2, 3],
+      precipitation_probability: [0, 10, 20],
+    },
+    daily: {
+      time: ["2026-12-19", "2026-12-20"],
+      weather_code: [3, 61],
+      temperature_2m_max: [25, 22],
+      temperature_2m_min: [15, 14],
+      precipitation_probability_max: [10, 80],
+    },
+  });
+  assert.deepEqual(hourly, [
+    { time: "2026-12-19T10:00", temp: 21, code: 1, pop: 0 },
+    { time: "2026-12-19T12:00", temp: 23, code: 3, pop: 20 },
+  ]);
+  assert.deepEqual(daily, [
+    { date: "2026-12-19", code: 3, max: 25, min: 15, pop: 10 },
+    { date: "2026-12-20", code: 61, max: 22, min: 14, pop: 80 },
+  ]);
+  assert.deepEqual(parseForecast(null), { hourly: [], daily: [] });
+});
+
+test("nextHours arranca en la hora actual y recorta", () => {
+  const hourly = [
+    { time: "2026-12-19T09:00", temp: 1 },
+    { time: "2026-12-19T10:00", temp: 2 },
+    { time: "2026-12-19T11:00", temp: 3 },
+    { time: "2026-12-19T12:00", temp: 4 },
+  ];
+  const now = new Date(2026, 11, 19, 10, 30);
+  assert.deepEqual(nextHours(hourly, now, 2).map((h) => h.temp), [2, 3]);
+  assert.deepEqual(nextHours(hourly, now, 99).length, 3);
+  assert.deepEqual(nextHours(hourly, new Date(2020, 0, 1), 2).map((h) => h.temp), [1, 2]);
+});
+
+test("forecastDays recorta sin romper", () => {
+  assert.deepEqual(forecastDays([1, 2, 3], 2), [1, 2]);
+  assert.deepEqual(forecastDays([], 5), []);
 });
