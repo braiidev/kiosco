@@ -82,8 +82,8 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 |---|-------|----------|---------|------|
 | ✅ A1 | Shell + rail paginado + config | shell con ids, sintaxis y pager correctos | `node --test tests/pager.test.mjs && bash tests/smoke.sh` | PASS: 3/3 tests · SMOKE PASS |
 | ✅ A2 | Reloj + fecha | hora local HH:MM y fecha es-AR formateadas | `node --test tests/format.test.mjs && bash tests/smoke.sh` | PASS: 3/3 format · SMOKE PASS |
-| A3 | Clima + caché | parseo y fallback a caché sin red | `node --test tests/weather.test.mjs` | pendiente |
-| A4 | Carpeta Apps + Notas | folder abre overlay y Notas guarda texto | `node --test tests/store.test.mjs && bash tests/smoke.sh` | pendiente |
+| ⏸ A3 | Clima + caché | parseo y fallback a caché sin red | `node --test tests/weather.test.mjs` | pospuesto (OC-5) |
+| ✅ A4 | Carpeta Apps + Notas | folder abre overlay y Notas guarda texto | `node --test tests/store.test.mjs && bash tests/smoke.sh` | PASS: 4/4 store · SMOKE PASS |
 | A5 | To-do | agregar/toggle/borrar sin duplicados | `node --test tests/todo.test.mjs` | pendiente |
 | A6 | Navegación + fullscreen | índice de foco, cambio de página y wrap | `node --test tests/nav.test.mjs && bash tests/smoke.sh` | pendiente |
 | A7 | Edición de accesos | agregar/quitar/mover/editar persistido | `node --test tests/shortcuts.test.mjs` | pendiente |
@@ -105,3 +105,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-2 — Accesos editables (agregar/quitar/mover/editar) — +1 átomo (A7) — aprobado: sí.
 - OC-3 — Barra de búsqueda multi-motor (Google default + dropdown) — +1 átomo (A8) — aprobado: sí.
 - OC-4 — Rediseño launcher: rail slide horizontal, tema cyberpunk configurable, ajustes con tabs, carpeta Apps, cards definidas — +1 átomo (A9) y re-scope de A1/A4/A6 — aprobado: sí.
+- OC-5 — Postergar A3 (clima) al final a pedido del usuario — costo 0 (reordenamiento) — aprobado: sí.

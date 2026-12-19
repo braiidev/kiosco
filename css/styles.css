@@ -124,3 +124,32 @@ kbd {
   backdrop-filter: blur(.25vw);
 }
 .overlay[hidden] { display: none; }
+
+/* paneles del overlay */
+.panel {
+  width: 38vw;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 1.2vw; padding: 1.5vw;
+  box-shadow: 0 2vw 5vw rgba(0, 0, 0, .7), 0 0 3vw rgba(160, 107, 255, .12);
+}
+.panel h2 {
+  font-size: 1.15vw; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: #d9d4ff; margin-bottom: 1.1vw;
+}
+.apps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1vw; }
+.mini {
+  height: 7.5vw; border-radius: .9vw;
+  background: linear-gradient(160deg, var(--tile), var(--tile2));
+  border: 1px solid var(--line-soft); color: var(--text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5vw;
+  font-family: inherit; cursor: pointer;
+}
+.mini:hover { border-color: var(--accent3); }
+.mini .icon { font-size: 2vw; line-height: 1; }
+.mini .label { font-size: calc(.85vw * var(--font-scale)); }
+.notes-area {
+  width: 100%; height: 20vw; resize: none; background: #0a0d11; border: 1px solid var(--line-soft);
+  border-radius: .6vw; color: var(--text); font: inherit; font-size: 1vw; line-height: 1.5;
+  padding: .9vw; outline: none;
+}
+.notes-area:focus { border-color: var(--accent); }
+.pending { color: var(--muted); font-size: 1vw; padding: 2vw 0; text-align: center; }
