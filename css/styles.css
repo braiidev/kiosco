@@ -529,3 +529,5 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .backdrop::before, .backdrop::after, .backdrop canvas { animation: none !important; }
 }
+
+.noscript { margin: auto; font-size: var(--text-lg); color: var(--color-muted); text-align: center; }

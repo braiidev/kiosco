@@ -9,9 +9,19 @@ function tailStart(list, pinned) {
   return i === -1 ? list.length : i;
 }
 
+export function isSafeUrl(value) {
+  try {
+    const url = new URL(String(value ?? ""));
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function addShortcut(list, item, pinned = []) {
   if (!item?.id || !String(item.label ?? "").trim()) return list;
   if (list.some((it) => it.id === item.id)) return list;
+  if (item.type === "url" && !isSafeUrl(item.url)) return list;
   const at = tailStart(list, pinned);
   const clean = { ...item, label: String(item.label).trim() };
   return [...list.slice(0, at), clean, ...list.slice(at)];
@@ -34,5 +44,6 @@ export function moveShortcut(list, id, dir, pinned = []) {
 }
 
 export function updateShortcut(list, id, patch) {
+  if (patch?.url !== undefined && !isSafeUrl(patch.url)) return list;
   return list.map((it) => (it.id === id ? { ...it, ...patch, id } : it));
 }

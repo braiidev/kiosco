@@ -6,7 +6,7 @@ import { normalizeTodo, addTodo, toggleTodo, removeTodo, filterTodo } from "./li
 import { moveFocus, pageFor, nextCell } from "./lib/nav.js";
 import { buildUrl, engineById, cycleEngine, normalizeEngines, addEngine, removeEngine, moveEngine, updateEngine, isValidTemplate } from "./lib/search.js";
 import {
-  normalizeShortcuts, addShortcut, removeShortcut, moveShortcut, updateShortcut,
+  normalizeShortcuts, addShortcut, removeShortcut, moveShortcut, updateShortcut, isSafeUrl,
 } from "./lib/shortcuts.js";
 import { mergeSettings, cssVars, THEME_CSS_VARS } from "./lib/settings.js";
 import { ICON_SETS, KNOWN_ICONS, guessIcon, iconUrl, filterCatalog } from "./lib/icons.js";
@@ -36,6 +36,7 @@ let settings = mergeSettings(
     layout: config.layout,
     weather: config.weather,
     location: config.location,
+    background: config.background,
   },
   store.get("kiosco.settings", {}),
 );
@@ -711,7 +712,10 @@ function openSettings(tab = "appearance") {
           tpl.type = "button";
           tpl.title = "Editar template";
           tpl.addEventListener("click", () => inlineEdit(tpl, eng.template, (value) => {
-            if (!isValidTemplate(value)) return;
+            if (!isValidTemplate(value)) {
+              renderEngines();
+              return;
+            }
             engines = updateEngine(engines, eng.id, { template: value });
             saveEngines();
           }));
@@ -947,7 +951,7 @@ function openSettings(tab = "appearance") {
 
 function openItem(item) {
   if (item.type === "url") {
-    if (item.url) window.open(item.url, "_blank", "noopener");
+    if (isSafeUrl(item.url)) window.open(item.url, "_blank", "noopener");
   } else if (item.type === "folder") {
     openFolder(item);
   } else if (item.type === "panel") {
@@ -1190,12 +1194,12 @@ function renderWeather() {
 
 async function refreshWeather(force = false) {
   if (weatherBusy) return;
-  const loc = await resolveLocation();
-  const samePlace = weather?.lat === loc.lat && weather?.lon === loc.lon;
-  if (!force && samePlace && isFresh(weather.at, Date.now(), weatherTtl)) return;
-
   weatherBusy = true;
   try {
+    const loc = await resolveLocation();
+    const samePlace = weather?.lat === loc.lat && weather?.lon === loc.lon;
+    if (!force && samePlace && isFresh(weather.at, Date.now(), weatherTtl)) return;
+
     const hours = settings.weather.forecast?.hours ?? 12;
     const days = settings.weather.forecast?.days ?? 5;
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`

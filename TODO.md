@@ -100,6 +100,7 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ✅ A18 | Themes | 6 presets + custom aplicados por tokens | `node --test tests/settings.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 3/3 settings · STYLE PASS · SMOKE PASS |
 | ✅ A19 | Fondos animados | aurora, cortina, lluvia, grid y scanlines configurables | `node --test tests/backdrop.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 2/2 backdrop · STYLE PASS · SMOKE PASS |
 | ✅ A20 | Historial de búsquedas | dedupe por query, tope y badge de motor | `node --test tests/history.test.mjs && bash tests/smoke.sh` | PASS: 3/3 history · SMOKE PASS |
+| ✅ A21 | Fixes de auditoría (críticos) | URL http(s), race clima, default background, template inválido | `node --test tests/shortcuts.test.mjs && bash tests/style.sh && bash tests/smoke.sh` | PASS: 7/7 shortcuts · STYLE PASS · SMOKE PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
@@ -139,3 +140,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-19 — Fondos animados: aurora, cortina/barrido, lluvia digital (canvas), grid synthwave y scanlines, elegibles desde Apariencia; respetan `prefers-reduced-motion` — +1 átomo (A19) — aprobado: sí.
 - OC-20 — Glassmorphism: blur en paneles/búsqueda/topbar y superficies translúcidas en tiles/minis, con tokens de glass ajustables desde `:root` — costo 0 (sin átomo nuevo) — aprobado: sí.
 - OC-21 — Historial de búsquedas con badge de motor en la barra (máx. 8, dedupe por query) + roadmap reordenado: 3/5/6/7 a bandeja de ideas; próximos 2, PWA, sync y apps — +1 átomo (A20) — aprobado: sí.
+- OC-22 — Fixes de auditoría: validación http(s) de URLs, race del clima, default de background, template inválido en UI, `type=search` y `<noscript>` — +1 átomo (A21) — aprobado: sí.
