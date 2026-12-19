@@ -94,11 +94,11 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ✅ A12 | Clima configurable | W, tab Clima, refresco 10m–1d, timeout 10 s | `node --test tests/settings.test.mjs tests/weather.test.mjs && bash tests/smoke.sh` | PASS: 9/9 · SMOKE PASS |
 | ✅ A13 | Clima: ciudad + conversor | geocoding de ciudad y unidad °C/°F | `node --test tests/weather.test.mjs && bash tests/smoke.sh` | PASS: 9/9 weather · SMOKE PASS |
 | ✅ A14 | Pronóstico 12 h / 5 días | parseo hourly/daily, ventana y recorte | `node --test tests/weather.test.mjs && bash tests/smoke.sh` | PASS: 12/12 weather · SMOKE PASS |
+| ✅ A15 | Gramática de teclado | flechas en editores, Enter activa, Esc por niveles, tabs 1–5 | `node --test tests/nav.test.mjs && bash tests/smoke.sh` | PASS: 7/7 nav · SMOKE PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
 ## Siguientes
-- DEUDA: editor de accesos sin navegación por teclado (las filas inline se activan con mouse); falta flechas + Enter.
 - Historial de búsquedas en la barra: últimos buscados con mini-badge del motor usado (opcional).
 - Manejo de pestañas desde el rail (idea del usuario, tema aparte).
 - Clima: alertas derivadas (tormenta/lluvia/viento/extremos) y oficiales (SMN u otras fuentes; verificar API antes de implementar).
@@ -124,3 +124,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-12 — Clima configurable: `W` abre el panel, `Enter` refresca, pestaña Clima propia, refresco 10 m–1 día (default 15 m), mostrar edad, ubicación por IP y timeout 10 s — +1 átomo (A12) — aprobado: sí.
 - OC-13 — Clima: búsqueda de ciudad (geocoding Open-Meteo) y conversor °C/°F desde Ajustes > Clima — +1 átomo (A13) — aprobado: sí.
 - OC-14 — Clima: pronóstico de próximas 12 h y 5 días en el panel (configurable) — +1 átomo (A14) — aprobado: sí. Alertas derivadas y oficiales (SMN u otras) quedan anotadas para después.
+- OC-15 — Gramática de teclado normalizada: flechas en editores, Enter activa, Esc sube un nivel, dígitos 1–5 para tabs, foco restaurado y hints por overlay — +1 átomo (A15) — aprobado: sí.

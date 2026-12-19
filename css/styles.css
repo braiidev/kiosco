@@ -267,6 +267,20 @@ kbd {
 }
 .inline-controls { display: flex; align-items: center; gap: .4vw; }
 .geo-results { display: flex; flex-wrap: wrap; gap: .4vw; }
+.overlay-hints {
+  margin-top: 1vw; text-align: center; font-size: .72vw;
+  color: #6a6392; letter-spacing: .04em;
+}
+.tab-key {
+  display: inline-block; min-width: .9vw; margin-right: .35vw; text-align: center;
+  font-size: .65vw; color: var(--muted); border: 1px solid var(--line-soft);
+  border-radius: .25vw; padding: 0 .2vw;
+}
+.tab.on .tab-key { color: var(--accent); border-color: var(--accent); }
+.nav-item:focus-visible, .picker-item:focus-visible, .tab:focus-visible,
+.chip:focus-visible, .mini:focus-visible {
+  outline: .15vw solid var(--accent); outline-offset: .1vw;
+}
 
 /* selector de iconos */
 .picker { display: flex; flex-direction: column; gap: .8vw; }

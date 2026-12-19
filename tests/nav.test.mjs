@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { wrap, moveFocus, pageFor } from "../js/lib/nav.js";
+import { wrap, moveFocus, pageFor, nextCell } from "../js/lib/nav.js";
 
 test("wrap soporta negativos", () => {
   assert.equal(wrap(-1, 9), 8);
@@ -30,4 +30,23 @@ test("pageFor agrupa por página", () => {
   assert.equal(pageFor(7, 8), 0);
   assert.equal(pageFor(8, 8), 1);
   assert.equal(pageFor(17, 8), 2);
+});
+
+test("nextCell navega una matriz irregular con clamp", () => {
+  const rows = [4, 4, 3];
+  assert.deepEqual(nextCell(rows, 0, 0, "ArrowRight"), { r: 0, c: 1 });
+  assert.deepEqual(nextCell(rows, 0, 3, "ArrowRight"), { r: 0, c: 3 });
+  assert.deepEqual(nextCell(rows, 0, 0, "ArrowLeft"), { r: 0, c: 0 });
+  assert.deepEqual(nextCell(rows, 0, 3, "ArrowDown"), { r: 1, c: 3 });
+  assert.deepEqual(nextCell(rows, 1, 3, "ArrowDown"), { r: 2, c: 2 });
+  assert.deepEqual(nextCell(rows, 2, 0, "ArrowUp"), { r: 1, c: 0 });
+  assert.deepEqual(nextCell(rows, 0, 0, "ArrowUp"), { r: 0, c: 0 });
+});
+
+test("nextCell clampa entradas inválidas y teclas desconocidas", () => {
+  const rows = [2, 3];
+  assert.deepEqual(nextCell(rows, 9, 9, "ArrowRight"), { r: 1, c: 2 });
+  assert.deepEqual(nextCell(rows, -1, -1, "ArrowLeft"), { r: 0, c: 0 });
+  assert.deepEqual(nextCell(rows, 0, 1, "Enter"), { r: 0, c: 1 });
+  assert.deepEqual(nextCell([], 0, 0, "ArrowDown"), { r: 0, c: 0 });
 });

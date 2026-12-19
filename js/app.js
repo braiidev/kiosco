@@ -3,7 +3,7 @@ import { pageCount, pageSlice } from "./lib/pager.js";
 import { formatTime, formatDate } from "./lib/format.js";
 import { createStore } from "./lib/store.js";
 import { normalizeTodo, addTodo, toggleTodo, removeTodo, filterTodo } from "./lib/todo.js";
-import { moveFocus, pageFor } from "./lib/nav.js";
+import { moveFocus, pageFor, nextCell } from "./lib/nav.js";
 import { buildUrl, engineById, cycleEngine, normalizeEngines, addEngine, removeEngine, moveEngine, updateEngine, isValidTemplate } from "./lib/search.js";
 import {
   normalizeShortcuts, addShortcut, removeShortcut, moveShortcut, updateShortcut,
@@ -45,6 +45,23 @@ function el(tag, className, text) {
   return node;
 }
 
+function arrowNav(container) {
+  container.addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+    if (e.target.matches("input, textarea, select")) return;
+    const rows = [...container.querySelectorAll(".nav-row")]
+      .map((row) => [...row.querySelectorAll(".nav-item")]);
+    const r = rows.findIndex((row) => row.includes(e.target));
+    if (r === -1) return;
+    const c = rows[r].indexOf(e.target);
+    const next = nextCell(rows.map((row) => row.length), r, c, e.key);
+    const target = rows[next.r]?.[next.c];
+    if (!target) return;
+    e.preventDefault();
+    target.focus();
+  });
+}
+
 const CATALOG_KEY = "kiosco.iconCatalog";
 const CATALOG_TTL = 7 * 24 * 60 * 60 * 1000;
 
@@ -77,6 +94,7 @@ function inlineEdit(node, value, onSave) {
     done = true;
     const next = input.value.trim();
     input.replaceWith(node);
+    node.focus?.();
     if (!save || !next || next === value) return;
     node.textContent = next;
     onSave(next);
@@ -137,13 +155,39 @@ function openIconPicker(current, onPick) {
 
   filter.addEventListener("input", renderGrid);
   filter.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      grid.querySelector(".picker-item")?.focus();
+      return;
+    }
     if (e.key !== "Enter") return;
     const first = filterCatalog(names, filter.value)[0];
     if (first) onPick(first);
   });
 
+  grid.addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+    const items = [...grid.querySelectorAll(".picker-item")];
+    const i = items.indexOf(e.target);
+    if (i === -1) return;
+    const cols = 8;
+    const lengths = [];
+    for (let n = 0; n < items.length; n += cols) lengths.push(Math.min(cols, items.length - n));
+    const next = nextCell(lengths, Math.floor(i / cols), i % cols, e.key);
+    const target = items[next.r * cols + next.c];
+    if (!target) return;
+    e.preventDefault();
+    target.focus();
+  });
+
+  wrap.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    openEditor();
+  });
+
   wrap.append(filter, grid);
-  showOverlay(panel("Elegir icono", wrap));
+  showOverlay(panel("Elegir icono", wrap, "↓ entrar · flechas mover · Enter elegir · Esc volver"));
   filter.focus();
   renderGrid();
 
@@ -161,9 +205,10 @@ function closeOverlay() {
   focusTile();
 }
 
-function panel(title, body) {
+function panel(title, body, hints = "Esc cerrar") {
   const box = el("section", "panel");
   box.append(el("h2", null, title), body);
+  if (hints) box.append(el("p", "overlay-hints", hints));
   return box;
 }
 
@@ -306,10 +351,16 @@ const panels = {
   },
 };
 
+const PANEL_HINTS = {
+  weather: "Enter refrescar · Esc cerrar",
+  notes: "Esc salir del campo · Esc cerrar",
+  todo: "Enter agregar · Esc cerrar",
+};
+
 function openPanel(item) {
   const build = panels[item.panel];
   const body = build ? build() : el("p", "pending", "En construcción…");
-  showOverlay(panel(item.label, body));
+  showOverlay(panel(item.label, body, PANEL_HINTS[item.panel] ?? "Esc cerrar"));
   overlay.querySelector("[data-autofocus]")?.focus();
 }
 
@@ -322,7 +373,7 @@ function openFolder(folder) {
     btn.addEventListener("click", () => openItem(child));
     grid.append(btn);
   }
-  showOverlay(panel(folder.label, grid));
+  showOverlay(panel(folder.label, grid, "Tab apps · Enter abrir · Esc cerrar"));
 }
 
 function openEditor() {
@@ -351,9 +402,9 @@ function openEditor() {
     const frag = document.createDocumentFragment();
     for (const item of shortcuts) {
       const isPinned = pinned.includes(item.id);
-      const row = el("div", "editor-row" + (isPinned ? " pinned" : ""));
+      const row = el("div", "editor-row nav-row" + (isPinned ? " pinned" : ""));
 
-      const iconBtn = el("button", "editor-icon");
+      const iconBtn = el("button", "editor-icon nav-item");
       iconBtn.type = "button";
       iconBtn.append(iconNode(item));
       if (!isPinned) {
@@ -366,7 +417,7 @@ function openEditor() {
         }));
       }
 
-      const nameBtn = el("button", "editor-name", item.label);
+      const nameBtn = el("button", "editor-name nav-item", item.label);
       nameBtn.type = "button";
       nameBtn.title = "Editar nombre";
       if (!isPinned) nameBtn.addEventListener("click", () => inlineEdit(nameBtn, item.label, (value) => {
@@ -375,7 +426,7 @@ function openEditor() {
         render();
       }));
 
-      const urlBtn = el("button", "editor-url", item.url ?? item.type);
+      const urlBtn = el("button", "editor-url nav-item", item.url ?? item.type);
       urlBtn.type = "button";
       urlBtn.title = "Editar URL";
       if (!isPinned && item.type === "url") urlBtn.addEventListener("click", () => inlineEdit(urlBtn, item.url ?? "", (value) => {
@@ -389,9 +440,9 @@ function openEditor() {
       if (isPinned) {
         row.append(el("span", "editor-pin", "fijo"));
       } else {
-        const up = el("button", "mini-btn", "←");
-        const down = el("button", "mini-btn", "→");
-        const del = el("button", "mini-btn danger", "×");
+        const up = el("button", "mini-btn nav-item", "←");
+        const down = el("button", "mini-btn nav-item", "→");
+        const del = el("button", "mini-btn nav-item danger", "×");
         for (const b of [up, down, del]) b.type = "button";
         up.addEventListener("click", () => { shortcuts = moveShortcut(shortcuts, item.id, -1, pinned); saveShortcuts(); });
         down.addEventListener("click", () => { shortcuts = moveShortcut(shortcuts, item.id, 1, pinned); saveShortcuts(); });
@@ -428,10 +479,12 @@ function openEditor() {
   form.append(label, url, submit);
   renderList();
   wrap.append(list, el("p", "form-caption", "Añadir atajo"), form, reset);
+  arrowNav(list);
 
-  const box = panel("Editar accesos", wrap);
+  const box = panel("Editar accesos", wrap, "← → ↑ ↓ mover · Enter editar · Esc volver");
   box.classList.add("wide");
   showOverlay(box);
+  list.querySelector(".nav-item")?.focus();
 }
 
 /* ---------- ajustes ---------- */
@@ -578,9 +631,9 @@ function openSettings(tab = "appearance") {
       const renderEngines = () => {
         const frag = document.createDocumentFragment();
         for (const eng of engines) {
-          const row = el("div", "editor-row");
+          const row = el("div", "editor-row nav-row");
 
-          const name = el("button", "editor-name", eng.label);
+          const name = el("button", "editor-name nav-item", eng.label);
           name.type = "button";
           name.title = "Editar nombre";
           name.addEventListener("click", () => inlineEdit(name, eng.label, (value) => {
@@ -588,7 +641,7 @@ function openSettings(tab = "appearance") {
             saveEngines();
           }));
 
-          const tpl = el("button", "editor-url", eng.template);
+          const tpl = el("button", "editor-url nav-item", eng.template);
           tpl.type = "button";
           tpl.title = "Editar template";
           tpl.addEventListener("click", () => inlineEdit(tpl, eng.template, (value) => {
@@ -597,9 +650,9 @@ function openSettings(tab = "appearance") {
             saveEngines();
           }));
 
-          const up = el("button", "mini-btn", "←");
-          const down = el("button", "mini-btn", "→");
-          const del = el("button", "mini-btn danger", "×");
+          const up = el("button", "mini-btn nav-item", "←");
+          const down = el("button", "mini-btn nav-item", "→");
+          const del = el("button", "mini-btn nav-item danger", "×");
           for (const b of [up, down, del]) b.type = "button";
           del.disabled = engines.length <= 1;
           up.addEventListener("click", () => { engines = moveEngine(engines, eng.id, -1); saveEngines(); renderEngines(); });
@@ -648,6 +701,7 @@ function openSettings(tab = "appearance") {
         openSettings("search");
       });
 
+      arrowNav(list);
       wrap.append(list, el("p", "form-caption", "Añadir buscador"), form, reset);
       renderEngines();
       return wrap;
@@ -790,13 +844,15 @@ function openSettings(tab = "appearance") {
   };
 
   function renderTabs() {
-    tabs.replaceChildren(...TABS.map(([id, label]) => {
-      const b = el("button", "tab" + (id === tab ? " on" : ""), label);
+    tabs.replaceChildren(...TABS.map(([id, label], i) => {
+      const b = el("button", "tab" + (id === tab ? " on" : ""));
       b.type = "button";
+      b.append(el("span", "tab-key", String(i + 1)), label);
       b.addEventListener("click", () => {
         tab = id;
         renderTabs();
         renderContent();
+        tabs.querySelector(".tab.on")?.focus();
       });
       return b;
     }));
@@ -808,8 +864,19 @@ function openSettings(tab = "appearance") {
 
   renderTabs();
   renderContent();
-  box.append(el("h2", null, "Ajustes"), tabs, content);
+  box.append(el("h2", null, "Ajustes"), tabs, content, el("p", "overlay-hints", "1–5 tabs · Tab navegar · Esc cerrar"));
+  box.addEventListener("keydown", (e) => {
+    if (e.target.matches("input, textarea, select")) return;
+    const n = Number(e.key);
+    if (!Number.isInteger(n) || n < 1 || n > TABS.length) return;
+    e.preventDefault();
+    tab = TABS[n - 1][0];
+    renderTabs();
+    renderContent();
+    tabs.querySelector(".tab.on")?.focus();
+  });
   showOverlay(box);
+  tabs.querySelector(".tab.on")?.focus();
 }
 
 function openItem(item) {
