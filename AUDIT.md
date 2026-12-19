@@ -127,3 +127,7 @@ con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
 - **A26** (UX 1, 2, 4, 14, 16): pila de overlays con Esc por niveles, diálogo modal
   (`role`/`aria-modal`/`aria-labelledby`), fondo `inert`, trampa de Tab con `cycleIndex`, foco inicial
   por panel y restauración al disparador. Verificado en navegador real con Playwright (`npm run ux`).
+- **A27** (UX 3, 5, 6): navegación espacial (`js/lib/spatial.js`) dentro de la capa superior:
+  `←/→` se queda en la fila y `↑/↓` va a la fila más cercana; las tabs cambian con flechas y el
+  contenido no scrollea debajo; las flechas del rail sólo actúan con foco en el rail; `Enter` abre
+  la tarjeta enfocada (antes abría la del índice interno).

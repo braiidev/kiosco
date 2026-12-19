@@ -4,6 +4,7 @@ import { formatTime, formatDate } from "./lib/format.js";
 import { createStore } from "./lib/store.js";
 import { normalizeTodo, addTodo, toggleTodo, removeTodo, filterTodo } from "./lib/todo.js";
 import { moveFocus, pageFor, nextCell, cycleIndex } from "./lib/nav.js";
+import { nearestInDirection } from "./lib/spatial.js";
 import { buildUrl, engineById, cycleEngine, normalizeEngines, addEngine, removeEngine, moveEngine, updateEngine, isValidTemplate } from "./lib/search.js";
 import {
   normalizeShortcuts, addShortcut, removeShortcut, moveShortcut, updateShortcut, isSafeUrl,
@@ -49,23 +50,6 @@ function el(tag, className, text) {
   if (className) node.className = className;
   if (text != null) node.textContent = text;
   return node;
-}
-
-function arrowNav(container) {
-  container.addEventListener("keydown", (e) => {
-    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
-    if (e.target.matches("input, textarea, select")) return;
-    const rows = [...container.querySelectorAll(".nav-row")]
-      .map((row) => [...row.querySelectorAll(".nav-item")]);
-    const r = rows.findIndex((row) => row.includes(e.target));
-    if (r === -1) return;
-    const c = rows[r].indexOf(e.target);
-    const next = nextCell(rows.map((row) => row.length), r, c, e.key);
-    const target = rows[next.r]?.[next.c];
-    if (!target) return;
-    e.preventDefault();
-    target.focus();
-  });
 }
 
 const CATALOG_KEY = "kiosco.iconCatalog";
@@ -243,6 +227,23 @@ let overlaySeq = 0;
 
 function focusables(root) {
   return [...root.querySelectorAll(FOCUSABLE)].filter((n) => n.getClientRects().length > 0);
+}
+
+const ARROW_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+
+function moveSpatial(scope, from, key) {
+  const items = focusables(scope);
+  if (!items.length) return;
+  const i = items.indexOf(from);
+  if (i === -1) {
+    items[key === "ArrowUp" || key === "ArrowLeft" ? items.length - 1 : 0].focus();
+    return;
+  }
+  const next = nearestInDirection(items.map((n) => n.getBoundingClientRect()), i, key);
+  if (next === -1 || next === i) return;
+  const target = items[next];
+  target.focus();
+  if (target.classList.contains("tab")) target.click();
 }
 
 function focusInitial(root) {
@@ -586,7 +587,6 @@ function openEditor() {
   wrap.addEventListener("kiosco:refresh", renderList);
   renderList();
   wrap.append(list, el("p", "form-caption", "Añadir atajo"), form, reset);
-  arrowNav(list);
 
   const box = panel("Editar accesos", wrap, "← → ↑ ↓ mover · Enter editar · Esc volver");
   box.classList.add("panel--lg");
@@ -879,7 +879,6 @@ function openSettings(tab = "appearance") {
         openSettings("search");
       });
 
-      arrowNav(list);
       wrap.append(list, el("p", "form-caption", "Añadir buscador"), form, reset);
       renderEngines();
       return wrap;
@@ -1120,7 +1119,14 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (e.target.matches?.("input, textarea, select, [contenteditable]")) return;
-  if (!overlay.hidden) return;
+
+  if (!overlay.hidden) {
+    if (ARROW_KEYS.includes(e.key) && !e.defaultPrevented) {
+      e.preventDefault();
+      moveSpatial(overlay.firstElementChild, e.target, e.key);
+    }
+    return;
+  }
 
   if (e.key === "f" || e.key === "F") {
     toggleFullscreen();
@@ -1158,7 +1164,9 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+  if (ARROW_KEYS.includes(e.key)) {
+    const activeEl = document.activeElement;
+    if (!activeEl?.closest(".rail") && activeEl !== document.body) return;
     e.preventDefault();
     const nextFocus = moveFocus(focus, shortcuts.length, e.key, settings.layout.columns);
     const nextPage = pageFor(nextFocus, perPage);
@@ -1169,11 +1177,6 @@ document.addEventListener("keydown", (e) => {
       page = nextPage;
       render();
     }
-    return;
-  }
-
-  if (e.key === "Enter" && document.activeElement?.classList.contains("tile")) {
-    openItem(shortcuts[focus]);
   }
 });
 
@@ -1187,6 +1190,11 @@ function renderTile(item) {
   tile.setAttribute("aria-label", item.label);
   tile.append(iconNode(item), el("span", "label", item.label));
   tile.addEventListener("click", () => openItem(item));
+  tile.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    openItem(item);
+  });
   return tile;
 }
 
@@ -1213,6 +1221,11 @@ function render() {
   renderDots(pages);
   focusTile();
 }
+
+rail.addEventListener("focusin", (e) => {
+  const i = [...rail.children].indexOf(e.target);
+  if (i !== -1) focus = page * perPage + i;
+});
 
 function toggleFullscreen() {
   if (document.fullscreenElement) {

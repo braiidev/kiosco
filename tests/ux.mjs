@@ -43,6 +43,7 @@ try {
       tag: a?.tagName ?? "",
       id: a?.id ?? "",
       cls: String(a?.className ?? ""),
+      text: a?.textContent?.trim().slice(0, 40) ?? "",
       inOverlay: Boolean(a?.closest("#overlay")),
       overlayHidden: document.querySelector("#overlay").hidden,
       overlayTitle: document.querySelector("#overlay h2")?.textContent ?? "",
@@ -128,6 +129,45 @@ try {
   await page.getByRole("button", { name: "Notas" }).click();
   s = await active();
   check("Notas enfoca el textarea al abrir", s.tag === "TEXTAREA", `foco en ${s.tag}.${s.cls}`);
+
+  // H · Flechas dentro de Ajustes: tabs, contenido y vuelta.
+  await reset();
+  await openSettings();
+  await page.locator(".tab").first().focus();
+  await page.keyboard.press("ArrowRight");
+  s = await active();
+  const contentText = await page.locator(".settings-content").innerText();
+  check("→ en tabs cambia a la tab siguiente", s.cls.includes("tab") && s.text.includes("Accesos"), `foco ${s.cls} "${s.text}"`);
+  check("la tab activa renderiza su contenido", contentText.includes("Editar accesos"), contentText.replace(/\n/g, " ").slice(0, 40));
+
+  await page.keyboard.press("ArrowDown");
+  s = await active();
+  const panelScroll = await page.evaluate(() => document.querySelector("#overlay .panel").scrollTop);
+  const inContent = await page.evaluate(() => Boolean(document.activeElement?.closest(".settings-content")));
+  check("↓ desde tabs entra al contenido sin scrollear", inContent && panelScroll === 0, `foco ${s.tag} · scrollTop=${panelScroll}`);
+
+  await page.keyboard.press("ArrowUp");
+  s = await active();
+  check("↑ desde el contenido vuelve a las tabs", s.cls.includes("tab"), `foco ${s.tag}.${s.cls}`);
+
+  // I · En el rail las flechas mueven tarjetas; fuera del rail no.
+  await reset();
+  await page.locator(".tile").first().focus();
+  await page.keyboard.press("ArrowRight");
+  s = await active();
+  check("→ en el rail mueve a la tarjeta siguiente", s.cls.includes("tile") && s.text.includes("Google"), `foco "${s.text}"`);
+
+  await page.locator("#gear").focus();
+  await page.keyboard.press("ArrowRight");
+  s = await active();
+  check("→ fuera del rail no mueve las tarjetas", s.id === "gear", `foco ${s.tag}#${s.id}`);
+
+  // J · Enter abre la tarjeta enfocada (aunque el índice interno no coincida).
+  await reset();
+  await page.locator(".tile", { hasText: "Apps" }).focus();
+  await page.keyboard.press("Enter");
+  s = await active();
+  check("Enter abre la tarjeta enfocada", !s.overlayHidden && s.overlayTitle === "Apps", `overlay="${s.overlayTitle}"`);
 } finally {
   await browser?.close();
   server.kill();

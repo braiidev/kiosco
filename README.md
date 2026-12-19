@@ -30,6 +30,10 @@ Abrir http://localhost:8080.
 | `W` | Abrir clima (`Enter` refresca) |
 | `F` | Pantalla completa |
 
+Flechas: en el rail mueven las tarjetas (con wrap entre páginas); dentro de un panel mueven entre
+controles (`←/→` se queda en la fila, `↑/↓` va a la fila más cercana); en las tabs de Ajustes
+`←/→` cambia de pestaña y `↑/↓` entra/sale del contenido.
+
 ## Config
 
 - Defaults en `config.js` (accesos, motores, temas, layout, clima, fondos).

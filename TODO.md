@@ -106,7 +106,7 @@ Estilo: tokens en `css/styles.css` + muestrario en `styleguide.html`.
 | ✅ A24 | Menores + optimizaciones | título clima, lluvia DPR/throttle, rail sin re-render, reloj por minuto | `bash tests/style.sh && bash tests/smoke.sh` | PASS: STYLE PASS · SMOKE PASS |
 | ✅ A25 | Picker: previews + paginación | iconos con fade al cargar y "Mostrar más" con contador | `bash tests/style.sh && bash tests/smoke.sh` | PASS: STYLE PASS · SMOKE PASS |
 | ✅ A26 | Núcleo de overlay: pila + foco | diálogo modal, Tab atrapado, Esc por niveles, foco al disparador | `node --test tests/nav.test.mjs && bash tests/smoke.sh && npm run ux` | PASS: 8/8 nav · SMOKE PASS · UX PASS |
-| A27 | Gramática de flechas por nivel | ←/→ en tabs y grupos, ↑/↓ entre controles, rail solo con foco | pendiente |
+| ✅ A27 | Gramática de flechas por nivel | ←/→ en tabs y grupos, ↑/↓ entre controles, rail solo con foco | `node --test tests/spatial.test.mjs tests/nav.test.mjs && bash tests/smoke.sh && npm run ux` | PASS: 13/13 · SMOKE PASS · UX PASS |
 | A28 | Rediseño de Ajustes | nav lateral, secciones, switches, sliders con valor, foco preservado | pendiente |
 | A29 | Paneles de apps | To-do editable, Historial listbox, Clima busy/error, × de cierre | pendiente |
 | A30 | Picker de iconos | loading, foco preservado, más con teclado, preview | pendiente |
