@@ -483,6 +483,7 @@ document.addEventListener("keydown", (e) => {
     closeOverlay();
     return;
   }
+  if (e.target.matches?.("input, textarea, select, [contenteditable]")) return;
   if (!overlay.hidden) return;
 
   if (e.key === "f" || e.key === "F") {
@@ -500,14 +501,13 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (e.key === "/" && !e.target.matches("input, textarea, select")) {
+  if (e.key === "/") {
     e.preventDefault();
     searchInput.focus();
     return;
   }
 
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
-    if (e.target.matches("input, textarea")) return;
     e.preventDefault();
     focus = moveFocus(focus, shortcuts.length, e.key, settings.layout.columns);
     page = pageFor(focus, perPage);
