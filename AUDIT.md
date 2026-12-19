@@ -136,3 +136,7 @@ con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
   segmented y sliders con valor visible; scrollbars propias del tema y overflow contenido
   (panel fijo, columna scrolleable); el editor de accesos quedó embebido en Accesos (`E` abre esa
   sección, como `S` en Búsqueda).
+- **A29** (UX 15): To-do con fila enfocable (`↑/↓` mover, `Enter` marcar, `E` editar, `Supr` borrar)
+  y `updateTodo` testeado; Historial como listbox con `aria-activedescendant`, × por fila y botón
+  Limpiar; Clima con loader `…`, `✓` y error visible (`aria-live`), `refreshWeather` devuelve estado;
+  × de cierre en todos los paneles.

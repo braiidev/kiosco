@@ -229,6 +229,87 @@ try {
     panel: getComputedStyle(document.querySelector(".panel--settings")).overflow,
   }));
   check("el contenido scrollea y el panel no desborda", overflow.content === "auto" && overflow.panel === "hidden", JSON.stringify(overflow));
+
+  // L · A29 To-do: Enter marca, E edita, Supr borra.
+  await reset();
+  await page.locator(".tile", { hasText: "Apps" }).click();
+  await page.getByRole("button", { name: "To-do" }).click();
+  const taskInput = page.locator(".todo-app input.field");
+  await taskInput.fill("comprar pan");
+  await taskInput.press("Enter");
+  await page.locator(".todo-item").first().focus();
+  await page.keyboard.press("Enter");
+  const todoDone = await page.evaluate(() => document.querySelector(".todo-item")?.classList.contains("done"));
+  check("To-do: Enter marca la tarea", todoDone);
+  await page.keyboard.press("e");
+  const editingInline = await page.evaluate(() => document.activeElement?.classList.contains("field--inline"));
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("comprar pan integral");
+  await page.keyboard.press("Enter");
+  const todoText = await page.locator(".todo-item .todo-text").first().innerText();
+  check("To-do: E edita el texto", editingInline && todoText === "comprar pan integral", todoText);
+  await page.locator(".todo-item").first().focus();
+  await page.keyboard.press("Delete");
+  const todoLeft = await page.locator(".todo-item").count();
+  check("To-do: Supr borra la tarea", todoLeft === 0, String(todoLeft));
+
+  // M · A29 Historial: listbox, × por fila y limpiar.
+  await reset();
+  await page.evaluate(() => localStorage.setItem("kiosco.history", JSON.stringify([
+    { q: "uno", engine: "google" }, { q: "dos", engine: "duckduckgo" },
+  ])));
+  await page.reload();
+  await page.waitForSelector(".tile");
+  await page.keyboard.press("h");
+  await page.waitForSelector(".history-list");
+  const hist = await page.evaluate(() => ({
+    listbox: document.querySelector(".history-list")?.getAttribute("role"),
+    options: [...document.querySelectorAll(".history-row")].map((r) => r.getAttribute("role")),
+    active: document.querySelector(".history-list")?.getAttribute("aria-activedescendant"),
+    xs: document.querySelectorAll(".history-x").length,
+    clear: Boolean(document.querySelector(".history-actions button")),
+  }));
+  check("Historial: listbox, options, activo, × y limpiar", hist.listbox === "listbox" && hist.options.every((r) => r === "option") && hist.active === "history-opt-0" && hist.xs === 2 && hist.clear, JSON.stringify(hist));
+  await page.keyboard.press("ArrowDown");
+  const histActive = await page.evaluate(() => document.querySelector(".history-list")?.getAttribute("aria-activedescendant"));
+  check("Historial: ↓ mueve el activo", histActive === "history-opt-1", histActive);
+  await page.keyboard.press("x");
+  const histLeft = await page.locator(".history-row").count();
+  check("Historial: X borra la fila activa", histLeft === 1, String(histLeft));
+  await page.locator(".history-actions button").click();
+  const histEmpty = await page.locator(".history-row").count();
+  check("Historial: el botón limpiar vacía la lista", histEmpty === 0, String(histEmpty));
+
+  // N · A29 Clima: loader/✓ y error visible.
+  await reset();
+  await page.route("**/api.open-meteo.com/**", (route) => route.abort());
+  await page.keyboard.press("w");
+  await page.waitForSelector(".weather-app");
+  const refreshBtn = page.locator(".weather-app button.btn--chip");
+  await refreshBtn.click();
+  await page.waitForFunction(() => document.querySelector(".weather-app button.btn--chip")?.textContent === "Refrescar");
+  const weatherError = await page.evaluate(() => document.querySelector(".weather-status")?.textContent ?? "");
+  check("Clima: error visible al fallar la actualización", /conexión|actualizar/i.test(weatherError), weatherError);
+  await page.route("**/api.open-meteo.com/**", (route) => route.fulfill({
+    contentType: "application/json",
+    body: JSON.stringify({
+      current: { temperature_2m: 21, weather_code: 0, is_day: 1, time: "2026-12-19T12:00" },
+      hourly: { time: [], temperature_2m: [], weather_code: [], precipitation_probability: [] },
+      daily: { time: [], weather_code: [], temperature_2m_max: [], temperature_2m_min: [], precipitation_probability_max: [] },
+    }),
+  }));
+  await refreshBtn.click();
+  await page.waitForFunction(() => document.querySelector(".weather-app button.btn--chip")?.textContent === "✓");
+  check("Clima: ✓ tras actualizar bien", true);
+  await page.unroute("**/api.open-meteo.com/**");
+
+  // O · A29 × de cierre.
+  await reset();
+  await page.keyboard.press("g");
+  await page.waitForSelector(".panel-close");
+  await page.locator(".panel-close").click();
+  const closedByX = await page.evaluate(() => document.querySelector("#overlay").hidden);
+  check("el × cierra el overlay", closedByX);
 } finally {
   await browser?.close();
   server.kill();

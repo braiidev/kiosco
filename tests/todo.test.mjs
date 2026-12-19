@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  normalizeTodo, addTodo, toggleTodo, removeTodo, filterTodo,
+  normalizeTodo, addTodo, toggleTodo, removeTodo, updateTodo, filterTodo,
 } from "../js/lib/todo.js";
 
 test("normalizeTodo sanea datos de storage", () => {
@@ -50,6 +50,22 @@ test("removeTodo borra por id", () => {
     { id: "2", text: "b", done: true },
   ];
   assert.deepEqual(removeTodo(list, "1"), [{ id: "2", text: "b", done: true }]);
+});
+
+test("updateTodo cambia el texto y rechaza vacíos o duplicados", () => {
+  const list = [
+    { id: "1", text: "a", done: false },
+    { id: "2", text: "b", done: true },
+  ];
+  const next = updateTodo(list, "1", "  A editada ");
+  assert.deepEqual(next, [
+    { id: "1", text: "A editada", done: false },
+    { id: "2", text: "b", done: true },
+  ]);
+  assert.equal(list[0].text, "a");
+  assert.equal(updateTodo(list, "1", "   "), list);
+  assert.equal(updateTodo(list, "1", "b"), list);
+  assert.deepEqual(updateTodo(list, "9", "c"), list);
 });
 
 test("filterTodo filtra all/pending/done", () => {

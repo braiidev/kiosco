@@ -108,7 +108,7 @@ Estilo: tokens en `css/styles.css` + muestrario en `styleguide.html`.
 | ✅ A26 | Núcleo de overlay: pila + foco | diálogo modal, Tab atrapado, Esc por niveles, foco al disparador | `node --test tests/nav.test.mjs && bash tests/smoke.sh && npm run ux` | PASS: 8/8 nav · SMOKE PASS · UX PASS |
 | ✅ A27 | Gramática de flechas por nivel | ←/→ en tabs y grupos, ↑/↓ entre controles, rail solo con foco | `node --test tests/spatial.test.mjs tests/nav.test.mjs && bash tests/smoke.sh && npm run ux` | PASS: 13/13 · SMOKE PASS · UX PASS |
 | ✅ A28 | Rediseño de Ajustes | nav lateral, secciones, switches, sliders con valor, foco preservado | `bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: STYLE PASS · SMOKE PASS · UX PASS |
-| A29 | Paneles de apps | To-do editable, Historial listbox, Clima busy/error, × de cierre | pendiente |
+| ✅ A29 | Paneles de apps | To-do editable, Historial listbox + ×/limpiar, Clima busy/error, × de cierre | `node --test tests/todo.test.mjs && bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: 6/6 todo · STYLE PASS · SMOKE PASS · UX PASS |
 | A30 | Picker de iconos | loading, foco preservado, más con teclado, preview | pendiente |
 
 Regla: sin PASS no hay commit ni átomo siguiente.

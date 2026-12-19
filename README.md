@@ -33,6 +33,7 @@ Abrir http://localhost:8080.
 Flechas: en el rail mueven las tarjetas (con wrap entre páginas); dentro de un panel mueven entre
 controles (`←/→` se queda en la fila, `↑/↓` va a la fila más cercana); en Ajustes `↑/↓` cambia de
 sección y `→` entra al contenido (el eje se adapta si el menú pasa a horizontal).
+En To-do: `↑/↓` mover, `Enter` marcar, `E` editar, `Supr` borrar.
 
 ## Config
 

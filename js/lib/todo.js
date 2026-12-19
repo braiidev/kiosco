@@ -20,6 +20,13 @@ export function toggleTodo(list, id) {
   return list.map((it) => (it.id === id ? { ...it, done: !it.done } : it));
 }
 
+export function updateTodo(list, id, text) {
+  const clean = String(text ?? "").trim();
+  if (!clean) return list;
+  if (list.some((it) => it.id !== id && it.text.toLowerCase() === clean.toLowerCase())) return list;
+  return list.map((it) => (it.id === id ? { ...it, text: clean } : it));
+}
+
 export function removeTodo(list, id) {
   return list.filter((it) => it.id !== id);
 }

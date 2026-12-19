@@ -2,7 +2,7 @@ import { config } from "../config.js";
 import { pageCount, pageSlice } from "./lib/pager.js";
 import { formatTime, formatDate } from "./lib/format.js";
 import { createStore } from "./lib/store.js";
-import { normalizeTodo, addTodo, toggleTodo, removeTodo, filterTodo } from "./lib/todo.js";
+import { normalizeTodo, addTodo, toggleTodo, removeTodo, updateTodo, filterTodo } from "./lib/todo.js";
 import { moveFocus, pageFor, nextCell, cycleIndex } from "./lib/nav.js";
 import { nearestInDirection } from "./lib/spatial.js";
 import { buildUrl, engineById, cycleEngine, normalizeEngines, addEngine, removeEngine, moveEngine, updateEngine, isValidTemplate } from "./lib/search.js";
@@ -260,7 +260,9 @@ function moveSpatial(scope, from, key) {
 }
 
 function focusInitial(root) {
-  const target = root.querySelector("[data-autofocus]") ?? focusables(root)[0] ?? root;
+  const target = root.querySelector("[data-autofocus]")
+    ?? focusables(root).find((n) => !n.dataset.skipFocus)
+    ?? root;
   target.focus?.({ preventScroll: true });
 }
 
@@ -314,9 +316,20 @@ function closeOverlay() {
   restoreFocus(target);
 }
 
+function closeButton() {
+  const btn = el("button", "panel-close btn btn--icon", "×");
+  btn.type = "button";
+  btn.dataset.skipFocus = "true";
+  btn.setAttribute("aria-label", "Cerrar");
+  btn.addEventListener("click", () => closeOverlay());
+  return btn;
+}
+
 function panel(title, body, hints = "Esc cerrar") {
   const box = el("section", "panel");
-  box.append(el("h2", null, title), body);
+  const head = el("header", "panel-head");
+  head.append(el("h2", null, title), closeButton());
+  box.append(head, body);
   if (hints) box.append(el("p", "overlay-hints", hints));
   return box;
 }
@@ -349,36 +362,82 @@ const panels = {
     const filters = el("div", "todo-filters");
     const input = el("input", "field");
     input.placeholder = "Nueva tarea…";
+    input.setAttribute("aria-label", "Nueva tarea");
+    input.setAttribute("data-autofocus", "");
     const list = el("ul", "todo-list");
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-label", "Tareas");
 
     let items = normalizeTodo(store.get("kiosco.todo", []));
     let filter = "all";
+    let cursor = 0;
 
     const save = () => store.set("kiosco.todo", items);
     const newId = () => globalThis.crypto?.randomUUID?.() ?? String(Date.now());
+    const visible = () => filterTodo(items, filter);
 
-    function renderList() {
+    function renderList({ focus = false } = {}) {
+      const shown = visible();
+      cursor = Math.min(cursor, Math.max(0, shown.length - 1));
       const frag = document.createDocumentFragment();
-      for (const it of filterTodo(items, filter)) {
+      if (!shown.length) frag.append(el("li", "todo-empty pending", "Sin tareas"));
+
+      shown.forEach((it, i) => {
         const li = el("li", "todo-item" + (it.done ? " done" : ""));
+        li.tabIndex = i === cursor ? 0 : -1;
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", String(it.done));
+        li.setAttribute("aria-label", `${it.text} (${it.done ? "hecha" : "pendiente"})`);
+
         const box = el("button", "todo-box", it.done ? "✓" : "○");
+        box.type = "button";
+        box.tabIndex = -1;
+        box.setAttribute("aria-label", it.done ? "Marcar pendiente" : "Marcar hecha");
         const text = el("span", "todo-text", it.text);
         const del = el("button", "todo-del", "×");
-        box.type = del.type = "button";
-        box.addEventListener("click", () => {
-          items = toggleTodo(items, it.id);
+        del.type = "button";
+        del.tabIndex = -1;
+        del.setAttribute("aria-label", "Borrar tarea");
+
+        const apply = (next) => {
+          cursor = i;
+          items = next;
           save();
-          renderList();
+          renderList({ focus: true });
+        };
+        box.addEventListener("click", () => apply(toggleTodo(items, it.id)));
+        del.addEventListener("click", () => apply(removeTodo(items, it.id)));
+
+        li.addEventListener("focus", () => { cursor = i; });
+        li.addEventListener("keydown", (e) => {
+          if (e.target !== li) return;
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            if (!shown.length) return;
+            cursor = (cursor + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length;
+            renderList({ focus: true });
+          } else if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            apply(toggleTodo(items, it.id));
+          } else if (e.key === "e" || e.key === "E") {
+            e.preventDefault();
+            inlineEdit(text, it.text, (value) => {
+              items = updateTodo(items, it.id, value);
+              save();
+              renderList({ focus: true });
+            });
+          } else if (e.key === "Delete" || e.key === "Backspace") {
+            e.preventDefault();
+            apply(removeTodo(items, it.id));
+          }
         });
-        del.addEventListener("click", () => {
-          items = removeTodo(items, it.id);
-          save();
-          renderList();
-        });
+
         li.append(box, text, del);
         frag.append(li);
-      }
+      });
+
       list.replaceChildren(frag);
+      if (focus) list.querySelector(".todo-item[tabindex='0']")?.focus();
     }
 
     for (const [id, label] of [["all", "Todas"], ["pending", "Pendientes"], ["done", "Hechas"]]) {
@@ -387,6 +446,7 @@ const panels = {
       chip.dataset.filter = id;
       chip.addEventListener("click", () => {
         filter = id;
+        cursor = 0;
         for (const c of filters.children) c.classList.toggle("on", c.dataset.filter === filter);
         renderList();
       });
@@ -397,6 +457,7 @@ const panels = {
       if (e.key !== "Enter") return;
       items = addTodo(items, input.value, newId());
       input.value = "";
+      cursor = Math.max(0, visible().length - 1);
       save();
       renderList();
     });
@@ -410,6 +471,9 @@ const panels = {
     const now = el("div", "weather-now");
     const meta = el("p", "weather-meta");
     const age = el("p", "weather-age");
+    const status = el("p", "weather-status");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
     const hoursRow = el("div", "weather-hours");
     const daysList = el("div", "weather-days");
     const refresh = el("button", "btn btn--chip", "Refrescar");
@@ -459,13 +523,34 @@ const panels = {
       }));
     }
 
+    let resetTimer = 0;
     refresh.addEventListener("click", async () => {
-      await refreshWeather(true);
-      paint();
+      if (refresh.disabled) return;
+      refresh.disabled = true;
+      refresh.textContent = "…";
+      status.textContent = "Actualizando…";
+      const result = await refreshWeather(true);
+      refresh.disabled = false;
+      clearTimeout(resetTimer);
+      if (result === "ok") {
+        refresh.textContent = "✓";
+        status.textContent = "";
+        paint();
+        resetTimer = setTimeout(() => { refresh.textContent = "Refrescar"; }, 1200);
+      } else {
+        refresh.textContent = "Refrescar";
+        status.textContent = result === "busy"
+          ? "Actualización en curso"
+          : navigator.onLine === false ? "Sin conexión" : "No se pudo actualizar";
+      }
     });
 
     paint();
-    wrap.append(now, meta, age, hoursRow, daysList, refresh);
+    wrap.append(now, meta, age, status, hoursRow, daysList, refresh);
+    const ageTimer = setInterval(() => {
+      if (!wrap.isConnected) { clearInterval(ageTimer); return; }
+      paint();
+    }, 60000);
     return wrap;
   },
 };
@@ -729,7 +814,7 @@ function openSettings(tab = "appearance") {
   const replace = overlay.firstElementChild?.dataset.view === "settings";
 
   const head = el("header", "settings-head");
-  head.append(el("h2", null, "Ajustes"));
+  head.append(el("h2", null, "Ajustes"), closeButton());
   const nav = el("nav", "settings-nav");
   nav.dataset.nav = "list";
   nav.setAttribute("role", "tablist");
@@ -1327,7 +1412,13 @@ function saveEngines() {
 function openHistory() {
   const wrap = el("div", "history-view");
   const list = el("div", "history-list");
-  list.tabIndex = -1;
+  list.tabIndex = 0;
+  list.setAttribute("role", "listbox");
+  list.setAttribute("aria-label", "Búsquedas recientes");
+  const actions = el("div", "history-actions");
+  const clear = el("button", "btn btn--chip", "Limpiar historial");
+  clear.type = "button";
+  actions.append(clear);
   let index = 0;
 
   function useEntry(entry) {
@@ -1338,17 +1429,34 @@ function openHistory() {
   }
 
   function renderList() {
+    clear.disabled = !history.length;
     if (!history.length) {
+      list.removeAttribute("aria-activedescendant");
       list.replaceChildren(el("p", "pending", "Sin búsquedas"));
       return;
     }
     index = Math.min(index, history.length - 1);
+    list.setAttribute("aria-activedescendant", `history-opt-${index}`);
     list.replaceChildren(...history.map((entry, i) => {
       const row = el("div", "history-row" + (i === index ? " on" : ""));
+      row.id = `history-opt-${i}`;
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", String(i === index));
       row.append(
         el("span", "history-engine", engineById(engines, entry.engine)?.label ?? entry.engine),
         el("span", "history-query", entry.q),
       );
+      const del = el("button", "history-x", "×");
+      del.type = "button";
+      del.tabIndex = -1;
+      del.setAttribute("aria-label", `Borrar búsqueda ${entry.q}`);
+      del.addEventListener("click", (e) => {
+        e.stopPropagation();
+        history = removeEntry(history, entry.q);
+        store.set("kiosco.history", history);
+        renderList();
+      });
+      row.append(del);
       row.addEventListener("click", () => useEntry(entry));
       return row;
     }));
@@ -1388,8 +1496,14 @@ function openHistory() {
     }
   });
 
+  clear.addEventListener("click", () => {
+    history = [];
+    store.remove("kiosco.history");
+    renderList();
+  });
+
   renderList();
-  wrap.append(list);
+  wrap.append(list, actions);
   showOverlay(panel("Historial", wrap, "↑↓ mover · Enter buscar · X borrar · L limpiar · H/Esc cerrar"));
   list.focus();
 }
@@ -1473,12 +1587,12 @@ function renderWeather() {
 }
 
 async function refreshWeather(force = false) {
-  if (weatherBusy) return;
+  if (weatherBusy) return "busy";
   weatherBusy = true;
   try {
     const loc = await resolveLocation();
     const samePlace = weather?.lat === loc.lat && weather?.lon === loc.lon;
-    if (!force && samePlace && isFresh(weather.at, Date.now(), weatherTtl)) return;
+    if (!force && samePlace && isFresh(weather.at, Date.now(), weatherTtl)) return "fresh";
 
     const hours = settings.weather.forecast?.hours ?? 12;
     const days = settings.weather.forecast?.days ?? 5;
@@ -1491,7 +1605,7 @@ async function refreshWeather(force = false) {
     const res = await fetchWithTimeout(url, settings.weather.timeoutMs ?? 10000);
     const data = await res.json();
     const parsed = parseWeather(data);
-    if (!parsed) return;
+    if (!parsed) return "error";
     weather = {
       ...parsed,
       forecast: parseForecast(data),
@@ -1502,8 +1616,10 @@ async function refreshWeather(force = false) {
     };
     store.set("kiosco.weather", weather);
     renderWeather();
+    return "ok";
   } catch {
     /* conserva el último dato */
+    return "error";
   } finally {
     weatherBusy = false;
   }
