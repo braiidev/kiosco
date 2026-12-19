@@ -260,7 +260,7 @@ function openEditor() {
   const form = el("form", "editor-form");
   const label = el("input", "todo-input");
   const url = el("input", "todo-input");
-  const submit = el("button", "chip on", "Agregar");
+  const submit = el("button", "chip on", "Añadir");
   const reset = el("button", "chip", "Restablecer");
 
   label.placeholder = "Nombre";
@@ -297,6 +297,7 @@ function openEditor() {
 
       const nameBtn = el("button", "editor-name", item.label);
       nameBtn.type = "button";
+      nameBtn.title = "Editar nombre";
       if (!isPinned) nameBtn.addEventListener("click", () => inlineEdit(nameBtn, item.label, (value) => {
         shortcuts = updateShortcut(shortcuts, item.id, { label: value });
         store.set("kiosco.shortcuts", shortcuts);
@@ -305,6 +306,7 @@ function openEditor() {
 
       const urlBtn = el("button", "editor-url", item.url ?? item.type);
       urlBtn.type = "button";
+      urlBtn.title = "Editar URL";
       if (!isPinned && item.type === "url") urlBtn.addEventListener("click", () => inlineEdit(urlBtn, item.url ?? "", (value) => {
         shortcuts = updateShortcut(shortcuts, item.id, { url: value });
         store.set("kiosco.shortcuts", shortcuts);
@@ -352,9 +354,9 @@ function openEditor() {
     renderList();
   });
 
-  form.append(label, url, submit, reset);
+  form.append(label, url, submit);
   renderList();
-  wrap.append(list, form);
+  wrap.append(list, el("p", "form-caption", "Añadir atajo"), form, reset);
 
   const box = panel("Editar accesos", wrap);
   box.classList.add("wide");
@@ -503,6 +505,7 @@ function openSettings(tab = "appearance") {
 
           const name = el("button", "editor-name", eng.label);
           name.type = "button";
+          name.title = "Editar nombre";
           name.addEventListener("click", () => inlineEdit(name, eng.label, (value) => {
             engines = updateEngine(engines, eng.id, { label: value });
             saveEngines();
@@ -510,6 +513,7 @@ function openSettings(tab = "appearance") {
 
           const tpl = el("button", "editor-url", eng.template);
           tpl.type = "button";
+          tpl.title = "Editar template";
           tpl.addEventListener("click", () => inlineEdit(tpl, eng.template, (value) => {
             if (!isValidTemplate(value)) return;
             engines = updateEngine(engines, eng.id, { template: value });
@@ -544,7 +548,7 @@ function openSettings(tab = "appearance") {
       label.placeholder = "Nombre";
       const tpl = el("input", "todo-input");
       tpl.placeholder = "https://…/search?q={q}";
-      const add = el("button", "chip on", "Agregar");
+      const add = el("button", "chip on", "Añadir");
       add.type = "submit";
       form.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -566,7 +570,7 @@ function openSettings(tab = "appearance") {
         openSettings("search");
       });
 
-      wrap.append(list, form, reset);
+      wrap.append(list, el("p", "form-caption", "Añadir buscador"), form, reset);
       renderEngines();
       return wrap;
     },

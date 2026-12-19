@@ -258,6 +258,10 @@ kbd {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .chip.danger { color: var(--accent2); border-color: rgba(255, 46, 166, .45); }
+.form-caption {
+  font-size: .8vw; color: var(--muted); text-transform: uppercase;
+  letter-spacing: .1em; margin-top: .4vw;
+}
 
 /* selector de iconos */
 .picker { display: flex; flex-direction: column; gap: .8vw; }

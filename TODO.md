@@ -113,3 +113,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-7 — Filtro (Todas/Pendientes/Hechas) dentro de A5 — costo 0 (mismo átomo) — aprobado: sí.
 - OC-8 — Iconos desde CDN (Iconify) con deducción por nombre + picker cacheado + edición inline (icono/nombre/url) — +1 átomo (A10) — aprobado: sí.
 - OC-9 — Búsqueda: ciclo ↑/↓ dentro del input, Esc sale del input y gestión de motores (alta/baja/edición/orden) con `S` → Ajustes > Búsqueda — +1 átomo (A11) — aprobado: sí.
+- OC-10 — Aclarar edición vs alta en paneles: captions "Añadir …", botón "Añadir" y títulos "Editar …" en campos inline — costo 0 — aprobado: sí.
