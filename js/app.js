@@ -606,7 +606,7 @@ function openSettings(tab = "appearance") {
 
 function openItem(item) {
   if (item.type === "url") {
-    if (item.url) window.location.href = item.url;
+    if (item.url) window.open(item.url, "_blank", "noopener");
   } else if (item.type === "folder") {
     openFolder(item);
   } else if (item.type === "panel") {
@@ -762,7 +762,7 @@ function initSearch() {
     if (e.key !== "Enter") return;
     const engine = engineById(engines, engineSelect.value, config.defaultEngine);
     const url = engine ? buildUrl(engine.template, searchInput.value) : null;
-    if (url) window.location.href = url;
+    if (url) window.open(url, "_blank", "noopener");
   });
 }
 

@@ -96,6 +96,8 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 
 ## Siguientes
 - DEUDA: editor de accesos sin navegación por teclado (las filas inline se activan con mouse); falta flechas + Enter.
+- Historial de búsquedas en la barra: últimos buscados con mini-badge del motor usado (opcional).
+- Manejo de pestañas desde el rail (idea del usuario, tema aparte).
 - PWA + service worker para offline total.
 - Script de auto-start kiosko (`chromium --kiosk --noerrdialogs`).
 - Soporte Android TV / control remoto (keymap D-pad).
