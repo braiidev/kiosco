@@ -10,6 +10,7 @@ import {
 } from "./lib/shortcuts.js";
 import { mergeSettings, cssVars } from "./lib/settings.js";
 import { ICON_SETS, KNOWN_ICONS, guessIcon, iconUrl, filterCatalog } from "./lib/icons.js";
+import { wmoInfo, parseWeather, isFresh, formatTemp, timeAgo, pickLocation } from "./lib/weather.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
@@ -18,6 +19,7 @@ const clock = document.querySelector("#clock");
 const dateEl = document.querySelector("#date");
 const engineSelect = document.querySelector("#engine");
 const searchInput = document.querySelector("#search-input");
+const weatherEl = document.querySelector("#weather");
 const gear = document.querySelector("#gear");
 const pinned = config.pinned ?? [];
 const store = createStore();
@@ -232,6 +234,42 @@ const panels = {
 
     renderList();
     wrap.append(filters, input, list);
+    return wrap;
+  },
+  weather() {
+    const wrap = el("div", "weather-app");
+    const now = el("div", "weather-now");
+    const meta = el("p", "weather-meta");
+    const age = el("p", "weather-age");
+    const refresh = el("button", "chip", "Refrescar");
+    refresh.type = "button";
+
+    function paint() {
+      if (!weather) {
+        now.textContent = "—";
+        meta.textContent = "Sin datos";
+        age.textContent = "";
+        return;
+      }
+      const info = wmoInfo(weather.code, weather.isDay);
+      now.replaceChildren(iconByName(info.icon), el("span", "weather-temp", formatTemp(weather.temp)));
+      meta.textContent = [
+        info.label,
+        weather.city,
+        weather.feels != null ? `ST ${formatTemp(weather.feels)}` : null,
+        weather.humidity != null ? `${weather.humidity}% hum` : null,
+        weather.wind != null ? `${Math.round(weather.wind)} km/h` : null,
+      ].filter(Boolean).join(" · ");
+      age.textContent = timeAgo(weather.at, Date.now());
+    }
+
+    refresh.addEventListener("click", async () => {
+      await refreshWeather(true);
+      paint();
+    });
+
+    paint();
+    wrap.append(now, meta, age, refresh);
     return wrap;
   },
 };
@@ -621,6 +659,7 @@ overlay.addEventListener("click", (e) => {
 });
 
 gear.addEventListener("click", () => openSettings());
+weatherEl.addEventListener("click", () => openPanel({ label: "Clima", panel: "weather" }));
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
@@ -766,6 +805,77 @@ function initSearch() {
   });
 }
 
+/* ---------- clima ---------- */
+
+const WEATHER_TTL = (config.weather?.ttlMin ?? 15) * 60 * 1000;
+let weather = store.get("kiosco.weather", null);
+let weatherBusy = false;
+
+async function fetchWithTimeout(url, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function resolveLocation() {
+  const base = { lat: config.location.lat, lon: config.location.lon, city: config.location.city };
+  if (!config.location.useIp) return base;
+
+  const cached = store.get("kiosco.geo", null);
+  if (cached && Date.now() - cached.at < 24 * 60 * 60 * 1000) return cached;
+
+  try {
+    const res = await fetchWithTimeout("https://free.freeipapi.com/api/v1/json", 5000);
+    const loc = { ...pickLocation(await res.json(), base), at: Date.now() };
+    store.set("kiosco.geo", loc);
+    return loc;
+  } catch {
+    return base;
+  }
+}
+
+function renderWeather() {
+  if (!weather) {
+    weatherEl.replaceChildren(el("span", "temp", "—"));
+    return;
+  }
+  const info = wmoInfo(weather.code, weather.isDay);
+  weatherEl.replaceChildren(
+    iconByName(info.icon),
+    el("span", "temp", formatTemp(weather.temp)),
+    el("small", null, weather.city ?? ""),
+  );
+  weatherEl.title = `${info.label} · ${timeAgo(weather.at, Date.now())}`;
+}
+
+async function refreshWeather(force = false) {
+  if (weatherBusy) return;
+  const loc = await resolveLocation();
+  const samePlace = weather?.lat === loc.lat && weather?.lon === loc.lon;
+  if (!force && samePlace && isFresh(weather.at, Date.now(), WEATHER_TTL)) return;
+
+  weatherBusy = true;
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`
+      + "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m"
+      + "&timezone=auto";
+    const res = await fetchWithTimeout(url, 8000);
+    const parsed = parseWeather(await res.json());
+    if (!parsed) return;
+    weather = { ...parsed, city: loc.city, lat: loc.lat, lon: loc.lon, at: Date.now() };
+    store.set("kiosco.weather", weather);
+    renderWeather();
+  } catch {
+    /* conserva el último dato */
+  } finally {
+    weatherBusy = false;
+  }
+}
+
 /* ---------- reloj ---------- */
 
 function tick() {
@@ -780,3 +890,7 @@ setInterval(tick, 1000);
 initSearch();
 applySettings();
 render();
+
+renderWeather();
+refreshWeather();
+setInterval(() => refreshWeather(), WEATHER_TTL);

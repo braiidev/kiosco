@@ -47,8 +47,10 @@ body {
 .weather {
   font-size: calc(1.3vw * var(--font-scale)); display: flex; align-items: center; gap: .6vw;
   background: rgba(14, 10, 28, .7); border: 1px solid var(--line);
-  border-radius: 999px; padding: .6vw 1.1vw;
+  border-radius: 999px; padding: .6vw 1.1vw; cursor: pointer;
 }
+.weather .icon { width: 1.5vw; height: 1.5vw; color: var(--accent); }
+.weather .temp { font-variant-numeric: tabular-nums; }
 .weather small { font-size: calc(.85vw * var(--font-scale)); color: var(--muted); }
 .gear {
   width: 2.7vw; height: 2.7vw; border-radius: 50%; display: grid; place-items: center;
@@ -278,3 +280,11 @@ kbd {
   border-color: var(--accent); box-shadow: 0 0 .5vw rgba(0, 240, 255, .3);
 }
 .picker-item .icon { width: 1.8vw; height: 1.8vw; }
+
+/* clima */
+.weather-app { display: flex; flex-direction: column; align-items: center; gap: .8vw; padding: .8vw 0; }
+.weather-now { display: flex; align-items: center; gap: 1vw; }
+.weather-now .icon { width: 4.5vw; height: 4.5vw; color: var(--accent); }
+.weather-temp { font-size: 3.6vw; font-weight: 700; letter-spacing: -.08vw; }
+.weather-meta { color: #c9c4ea; font-size: .95vw; text-align: center; }
+.weather-age { color: var(--muted); font-size: .75vw; }

@@ -1,0 +1,79 @@
+const WMO = {
+  0: { label: "Despejado", day: "lucide:sun", night: "lucide:moon" },
+  1: { label: "Mayormente despejado", day: "lucide:cloud-sun", night: "lucide:cloud-moon" },
+  2: { label: "Parcialmente nublado", day: "lucide:cloud-sun", night: "lucide:cloud-moon" },
+  3: { label: "Nublado", day: "lucide:cloud", night: "lucide:cloud" },
+  45: { label: "Niebla", day: "lucide:cloud-fog", night: "lucide:cloud-fog" },
+  48: { label: "Niebla con escarcha", day: "lucide:cloud-fog", night: "lucide:cloud-fog" },
+  51: { label: "Llovizna débil", day: "lucide:cloud-drizzle", night: "lucide:cloud-drizzle" },
+  53: { label: "Llovizna", day: "lucide:cloud-drizzle", night: "lucide:cloud-drizzle" },
+  55: { label: "Llovizna fuerte", day: "lucide:cloud-drizzle", night: "lucide:cloud-drizzle" },
+  56: { label: "Llovizna helada", day: "lucide:cloud-drizzle", night: "lucide:cloud-drizzle" },
+  57: { label: "Llovizna helada fuerte", day: "lucide:cloud-drizzle", night: "lucide:cloud-drizzle" },
+  61: { label: "Lluvia débil", day: "lucide:cloud-rain", night: "lucide:cloud-rain" },
+  63: { label: "Lluvia", day: "lucide:cloud-rain", night: "lucide:cloud-rain" },
+  65: { label: "Lluvia fuerte", day: "lucide:cloud-rain", night: "lucide:cloud-rain" },
+  66: { label: "Lluvia helada", day: "lucide:cloud-rain", night: "lucide:cloud-rain" },
+  67: { label: "Lluvia helada fuerte", day: "lucide:cloud-rain", night: "lucide:cloud-rain" },
+  71: { label: "Nieve débil", day: "lucide:cloud-snow", night: "lucide:cloud-snow" },
+  73: { label: "Nieve", day: "lucide:cloud-snow", night: "lucide:cloud-snow" },
+  75: { label: "Nieve fuerte", day: "lucide:cloud-snow", night: "lucide:cloud-snow" },
+  77: { label: "Granos de nieve", day: "lucide:cloud-snow", night: "lucide:cloud-snow" },
+  80: { label: "Chubascos débiles", day: "lucide:cloud-rain", night: "lucide:cloud-rain" },
+  81: { label: "Chubascos", day: "lucide:cloud-rain", night: "lucide:cloud-rain" },
+  82: { label: "Chubascos fuertes", day: "lucide:cloud-rain", night: "lucide:cloud-rain" },
+  85: { label: "Chubascos de nieve", day: "lucide:cloud-snow", night: "lucide:cloud-snow" },
+  86: { label: "Chubascos de nieve fuertes", day: "lucide:cloud-snow", night: "lucide:cloud-snow" },
+  95: { label: "Tormenta", day: "lucide:cloud-lightning", night: "lucide:cloud-lightning" },
+  96: { label: "Tormenta con granizo", day: "lucide:cloud-lightning", night: "lucide:cloud-lightning" },
+  99: { label: "Tormenta con granizo fuerte", day: "lucide:cloud-lightning", night: "lucide:cloud-lightning" },
+};
+
+export function wmoInfo(code, isDay = true) {
+  const entry = WMO[code] ?? WMO[3];
+  return { label: entry.label, icon: isDay ? entry.day : entry.night };
+}
+
+export function parseWeather(json) {
+  const c = json?.current;
+  if (!c || typeof c.temperature_2m !== "number") return null;
+  return {
+    temp: c.temperature_2m,
+    feels: typeof c.apparent_temperature === "number" ? c.apparent_temperature : null,
+    code: typeof c.weather_code === "number" ? c.weather_code : 3,
+    isDay: c.is_day !== 0,
+    humidity: typeof c.relative_humidity_2m === "number" ? c.relative_humidity_2m : null,
+    wind: typeof c.wind_speed_10m === "number" ? c.wind_speed_10m : null,
+  };
+}
+
+export function isFresh(at, now, ttlMs) {
+  return typeof at === "number" && now >= at && now - at < ttlMs;
+}
+
+export function formatTemp(temp) {
+  return Number.isFinite(temp) ? `${Math.round(temp)}°` : "—";
+}
+
+export function timeAgo(at, now) {
+  const diff = Math.max(0, now - at);
+  const min = Math.floor(diff / 60000);
+  if (min < 15) return "hace instantes";
+  if (min < 60) return `hace ${min} min`;
+  const hours = Math.floor(min / 60);
+  if (hours < 24) return `hace ${hours} h`;
+  return `hace ${Math.floor(hours / 24)} d`;
+}
+
+export function pickLocation(ipData, fallback) {
+  const lat = ipData?.latitude;
+  const lon = ipData?.longitude;
+  if (typeof lat === "number" && typeof lon === "number") {
+    return {
+      lat,
+      lon,
+      city: String(ipData.cityName ?? ipData.city ?? "").trim() || fallback.city,
+    };
+  }
+  return { lat: fallback.lat, lon: fallback.lon, city: fallback.city };
+}

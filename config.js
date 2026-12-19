@@ -39,5 +39,7 @@ export const config = {
     overlayOpacity: 0.85,
   },
 
-  location: { city: "Buenos Aires", lat: -34.6, lon: -58.4 },
+  location: { city: "Buenos Aires", lat: -34.6, lon: -58.4, useIp: false },
+
+  weather: { ttlMin: 15 },
 };

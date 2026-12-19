@@ -82,7 +82,7 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 |---|-------|----------|---------|------|
 | ✅ A1 | Shell + rail paginado + config | shell con ids, sintaxis y pager correctos | `node --test tests/pager.test.mjs && bash tests/smoke.sh` | PASS: 3/3 tests · SMOKE PASS |
 | ✅ A2 | Reloj + fecha | hora local HH:MM y fecha es-AR formateadas | `node --test tests/format.test.mjs && bash tests/smoke.sh` | PASS: 3/3 format · SMOKE PASS |
-| ⏸ A3 | Clima + caché | parseo y fallback a caché sin red | `node --test tests/weather.test.mjs` | pospuesto (OC-5) |
+| ✅ A3 | Clima + caché | parseo, WMO, frescura, edad y ubicación config/IP | `node --test tests/weather.test.mjs && bash tests/smoke.sh` | PASS: 6/6 weather · SMOKE PASS |
 | ✅ A4 | Carpeta Apps + Notas | folder abre overlay y Notas guarda texto | `node --test tests/store.test.mjs && bash tests/smoke.sh` | PASS: 4/4 store · SMOKE PASS |
 | ✅ A5 | To-do | CRUD + toggle + filtro sin duplicados | `node --test tests/todo.test.mjs && bash tests/smoke.sh` | PASS: 5/5 todo · SMOKE PASS |
 | ✅ A6 | Navegación + fullscreen | índice de foco, cambio de página y wrap | `node --test tests/nav.test.mjs && bash tests/smoke.sh` | PASS: 5/5 nav · SMOKE PASS |
@@ -98,6 +98,7 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - DEUDA: editor de accesos sin navegación por teclado (las filas inline se activan con mouse); falta flechas + Enter.
 - Historial de búsquedas en la barra: últimos buscados con mini-badge del motor usado (opcional).
 - Manejo de pestañas desde el rail (idea del usuario, tema aparte).
+- Clima: toggle de "hace X" desde config, unidad °F, pronóstico horario/diario, alertas.
 - PWA + service worker para offline total.
 - Script de auto-start kiosko (`chromium --kiosk --noerrdialogs`).
 - Soporte Android TV / control remoto (keymap D-pad).
@@ -116,3 +117,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-8 — Iconos desde CDN (Iconify) con deducción por nombre + picker cacheado + edición inline (icono/nombre/url) — +1 átomo (A10) — aprobado: sí.
 - OC-9 — Búsqueda: ciclo ↑/↓ dentro del input, Esc sale del input y gestión de motores (alta/baja/edición/orden) con `S` → Ajustes > Búsqueda — +1 átomo (A11) — aprobado: sí.
 - OC-10 — Aclarar edición vs alta en paneles: captions "Añadir …", botón "Añadir" y títulos "Editar …" en campos inline — costo 0 — aprobado: sí.
+- OC-11 — A3: ubicación por config o IP (`useIp`), buckets de edad del dato ("hace …") y Celsius por defecto — mismo átomo (A3) — aprobado: sí.
