@@ -3,6 +3,7 @@ import { pageCount, pageSlice } from "./lib/pager.js";
 import { formatTime, formatDate } from "./lib/format.js";
 import { createStore } from "./lib/store.js";
 import { normalizeTodo, addTodo, toggleTodo, removeTodo, filterTodo } from "./lib/todo.js";
+import { moveFocus, pageFor } from "./lib/nav.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
@@ -11,7 +12,8 @@ const clock = document.querySelector("#clock");
 const dateEl = document.querySelector("#date");
 const perPage = config.layout.columns * config.layout.rows;
 const store = createStore();
-const page = 0;
+let page = 0;
+let focus = 0;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -60,6 +62,7 @@ function iconNode(item) {
 function closeOverlay() {
   overlay.hidden = true;
   overlay.replaceChildren();
+  focusTile();
 }
 
 function panel(title, body) {
@@ -177,7 +180,29 @@ overlay.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeOverlay();
+  if (e.key === "Escape") {
+    closeOverlay();
+    return;
+  }
+  if (!overlay.hidden) return;
+
+  if (e.key === "f" || e.key === "F") {
+    toggleFullscreen();
+    return;
+  }
+
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+    if (e.target.matches("input, textarea")) return;
+    e.preventDefault();
+    focus = moveFocus(focus, config.shortcuts.length, e.key, config.layout.columns);
+    page = pageFor(focus, perPage);
+    render();
+    return;
+  }
+
+  if (e.key === "Enter" && document.activeElement?.classList.contains("tile")) {
+    openItem(config.shortcuts[focus]);
+  }
 });
 
 /* ---------- rail ---------- */
@@ -200,10 +225,28 @@ function renderDots(pages) {
   dots.replaceChildren(frag);
 }
 
+function focusTile() {
+  const target = rail.children[focus - page * perPage];
+  for (const tile of rail.children) tile.classList.remove("focused");
+  if (!target) return;
+  target.classList.add("focused");
+  target.focus({ preventScroll: true });
+}
+
 function render() {
   const pages = pageCount(config.shortcuts.length, perPage);
   rail.replaceChildren(...pageSlice(config.shortcuts, page, perPage).map(renderTile));
   renderDots(pages);
+  focusTile();
+}
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) {
+    document.exitFullscreen();
+  } else {
+    const req = document.documentElement.requestFullscreen?.();
+    if (req) req.catch(() => {});
+  }
 }
 
 rail.style.gridTemplateColumns = `repeat(${config.layout.columns}, 1fr)`;

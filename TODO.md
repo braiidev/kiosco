@@ -85,7 +85,7 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ⏸ A3 | Clima + caché | parseo y fallback a caché sin red | `node --test tests/weather.test.mjs` | pospuesto (OC-5) |
 | ✅ A4 | Carpeta Apps + Notas | folder abre overlay y Notas guarda texto | `node --test tests/store.test.mjs && bash tests/smoke.sh` | PASS: 4/4 store · SMOKE PASS |
 | ✅ A5 | To-do | CRUD + toggle + filtro sin duplicados | `node --test tests/todo.test.mjs && bash tests/smoke.sh` | PASS: 5/5 todo · SMOKE PASS |
-| A6 | Navegación + fullscreen | índice de foco, cambio de página y wrap | `node --test tests/nav.test.mjs && bash tests/smoke.sh` | pendiente |
+| ✅ A6 | Navegación + fullscreen | índice de foco, cambio de página y wrap | `node --test tests/nav.test.mjs && bash tests/smoke.sh` | PASS: 5/5 nav · SMOKE PASS |
 | A7 | Edición de accesos | agregar/quitar/mover/editar persistido | `node --test tests/shortcuts.test.mjs` | pendiente |
 | A8 | Búsqueda multi-motor | URL correcta con escape y motor persistido | `node --test tests/search.test.mjs` | pendiente |
 | A9 | Ajustes con tabs | merge de overrides, reset y persistencia | `node --test tests/settings.test.mjs` | pendiente |
