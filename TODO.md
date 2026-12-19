@@ -92,6 +92,7 @@ Mockup: `mockup.html` (pre-build; launcher, carpeta Apps y ajustes).
 | ✅ A10 | Iconos CDN + editor inline | deducción por nombre, picker filtrable y edición inline | `node --test tests/icons.test.mjs && bash tests/smoke.sh` | PASS: 7/7 icons · SMOKE PASS |
 | ✅ A11 | Búsqueda por teclado + gestión | ↑/↓ cicla, Esc sale del input y motores editables | `node --test tests/search.test.mjs && bash tests/smoke.sh` | PASS: 10/10 search · SMOKE PASS |
 | ✅ A12 | Clima configurable | W, tab Clima, refresco 10m–1d, timeout 10 s | `node --test tests/settings.test.mjs tests/weather.test.mjs && bash tests/smoke.sh` | PASS: 9/9 · SMOKE PASS |
+| ✅ A13 | Clima: ciudad + conversor | geocoding de ciudad y unidad °C/°F | `node --test tests/weather.test.mjs && bash tests/smoke.sh` | PASS: 9/9 weather · SMOKE PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
@@ -99,7 +100,7 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - DEUDA: editor de accesos sin navegación por teclado (las filas inline se activan con mouse); falta flechas + Enter.
 - Historial de búsquedas en la barra: últimos buscados con mini-badge del motor usado (opcional).
 - Manejo de pestañas desde el rail (idea del usuario, tema aparte).
-- Clima: unidad °F, pronóstico horario/diario, alertas.
+- Clima: pronóstico horario/diario, alertas.
 - PWA + service worker para offline total.
 - Script de auto-start kiosko (`chromium --kiosk --noerrdialogs`).
 - Soporte Android TV / control remoto (keymap D-pad).
@@ -120,3 +121,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-10 — Aclarar edición vs alta en paneles: captions "Añadir …", botón "Añadir" y títulos "Editar …" en campos inline — costo 0 — aprobado: sí.
 - OC-11 — A3: ubicación por config o IP (`useIp`), buckets de edad del dato ("hace …") y Celsius por defecto — mismo átomo (A3) — aprobado: sí.
 - OC-12 — Clima configurable: `W` abre el panel, `Enter` refresca, pestaña Clima propia, refresco 10 m–1 día (default 15 m), mostrar edad, ubicación por IP y timeout 10 s — +1 átomo (A12) — aprobado: sí.
+- OC-13 — Clima: búsqueda de ciudad (geocoding Open-Meteo) y conversor °C/°F desde Ajustes > Clima — +1 átomo (A13) — aprobado: sí.

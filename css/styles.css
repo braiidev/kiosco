@@ -265,6 +265,8 @@ kbd {
   font-size: .8vw; color: var(--muted); text-transform: uppercase;
   letter-spacing: .1em; margin-top: .4vw;
 }
+.inline-controls { display: flex; align-items: center; gap: .4vw; }
+.geo-results { display: flex; flex-wrap: wrap; gap: .4vw; }
 
 /* selector de iconos */
 .picker { display: flex; flex-direction: column; gap: .8vw; }

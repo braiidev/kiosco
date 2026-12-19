@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   wmoInfo, parseWeather, isFresh, formatTemp, timeAgo, pickLocation,
+  geocodeUrl, parseGeocoding, applyLocation,
 } from "../js/lib/weather.js";
 
 test("parseWeather valida y normaliza la respuesta", () => {
@@ -40,9 +41,11 @@ test("isFresh respeta el TTL y relojes raros", () => {
   assert.equal(isFresh(null, now, 5000), false);
 });
 
-test("formatTemp redondea y tolera basura", () => {
+test("formatTemp redondea, convierte a °F y tolera basura", () => {
   assert.equal(formatTemp(23.6), "24°");
   assert.equal(formatTemp(-3.4), "-3°");
+  assert.equal(formatTemp(0, "f"), "32°");
+  assert.equal(formatTemp(23.6, "f"), "74°");
   assert.equal(formatTemp(NaN), "—");
   assert.equal(formatTemp(undefined), "—");
 });
@@ -70,4 +73,42 @@ test("pickLocation prefiere IP válida y cae a config", () => {
   );
   assert.deepEqual(pickLocation({}, fallback), fallback);
   assert.deepEqual(pickLocation(null, fallback), fallback);
+});
+
+test("geocodeUrl escapa la query y rechaza vacíos", () => {
+  assert.equal(
+    geocodeUrl("Buenos Aires"),
+    "https://geocoding-api.open-meteo.com/v1/search?name=Buenos%20Aires&count=5&language=es&format=json",
+  );
+  assert.equal(geocodeUrl("  "), null);
+  assert.equal(geocodeUrl(null), null);
+});
+
+test("parseGeocoding filtra resultados inválidos", () => {
+  assert.deepEqual(parseGeocoding(null), []);
+  assert.deepEqual(parseGeocoding({ results: [] }), []);
+  assert.deepEqual(
+    parseGeocoding({
+      results: [
+        { name: "Madrid", admin1: "Madrid", country: "España", latitude: 40.4, longitude: -3.7 },
+        { name: "Sin coords", latitude: "x", longitude: -3.7 },
+        null,
+        { name: "Córdoba", latitude: -31.4, longitude: -64.2 },
+      ],
+    }),
+    [
+      { city: "Madrid", admin1: "Madrid", country: "España", lat: 40.4, lon: -3.7 },
+      { city: "Córdoba", admin1: "", country: "", lat: -31.4, lon: -64.2 },
+    ],
+  );
+});
+
+test("applyLocation fija la ciudad y apaga useIp", () => {
+  const location = { city: "Buenos Aires", lat: -34.6, lon: -58.4, useIp: true };
+  assert.deepEqual(
+    applyLocation(location, { city: "Madrid", lat: 40.4, lon: -3.7 }),
+    { city: "Madrid", lat: 40.4, lon: -3.7, useIp: false },
+  );
+  assert.equal(applyLocation(location, null), location);
+  assert.equal(applyLocation(location, { city: "X", lat: NaN, lon: 0 }), location);
 });

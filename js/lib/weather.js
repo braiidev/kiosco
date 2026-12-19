@@ -51,8 +51,35 @@ export function isFresh(at, now, ttlMs) {
   return typeof at === "number" && now >= at && now - at < ttlMs;
 }
 
-export function formatTemp(temp) {
-  return Number.isFinite(temp) ? `${Math.round(temp)}°` : "—";
+export function formatTemp(temp, unit = "c") {
+  if (!Number.isFinite(temp)) return "—";
+  const value = unit === "f" ? (temp * 9) / 5 + 32 : temp;
+  return `${Math.round(value)}°`;
+}
+
+export function geocodeUrl(query) {
+  const q = String(query ?? "").trim();
+  if (!q) return null;
+  return "https://geocoding-api.open-meteo.com/v1/search"
+    + `?name=${encodeURIComponent(q)}&count=5&language=es&format=json`;
+}
+
+export function parseGeocoding(json) {
+  const results = Array.isArray(json?.results) ? json.results : [];
+  return results
+    .filter((r) => r && r.name && typeof r.latitude === "number" && typeof r.longitude === "number")
+    .map((r) => ({
+      city: String(r.name),
+      admin1: r.admin1 ? String(r.admin1) : "",
+      country: r.country ? String(r.country) : "",
+      lat: r.latitude,
+      lon: r.longitude,
+    }));
+}
+
+export function applyLocation(location, place) {
+  if (!place || !Number.isFinite(place.lat) || !Number.isFinite(place.lon)) return location;
+  return { ...location, city: place.city, lat: place.lat, lon: place.lon, useIp: false };
 }
 
 export function timeAgo(at, now) {

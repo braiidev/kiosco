@@ -10,7 +10,7 @@ import {
 } from "./lib/shortcuts.js";
 import { mergeSettings, cssVars } from "./lib/settings.js";
 import { ICON_SETS, KNOWN_ICONS, guessIcon, iconUrl, filterCatalog } from "./lib/icons.js";
-import { wmoInfo, parseWeather, isFresh, formatTemp, timeAgo, pickLocation } from "./lib/weather.js";
+import { wmoInfo, parseWeather, isFresh, formatTemp, timeAgo, pickLocation, geocodeUrl, parseGeocoding, applyLocation } from "./lib/weather.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
@@ -258,11 +258,11 @@ const panels = {
         return;
       }
       const info = wmoInfo(weather.code, weather.isDay);
-      now.replaceChildren(iconByName(info.icon), el("span", "weather-temp", formatTemp(weather.temp)));
+      now.replaceChildren(iconByName(info.icon), el("span", "weather-temp", formatTemp(weather.temp, settings.weather.unit)));
       meta.textContent = [
         info.label,
         weather.city,
-        weather.feels != null ? `ST ${formatTemp(weather.feels)}` : null,
+        weather.feels != null ? `ST ${formatTemp(weather.feels, settings.weather.unit)}` : null,
         weather.humidity != null ? `${weather.humidity}% hum` : null,
         weather.wind != null ? `${Math.round(weather.wind)} km/h` : null,
       ].filter(Boolean).join(" · ");
@@ -659,6 +659,66 @@ function openSettings(tab = "appearance") {
       });
       wrap.append(settingRow("Mostrar edad del dato", age));
 
+      const unit = el("select", "todo-input slim");
+      for (const [value, text] of [["c", "°C"], ["f", "°F"]]) {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = text;
+        unit.append(opt);
+      }
+      unit.value = settings.weather.unit ?? "c";
+      unit.addEventListener("change", () => {
+        settings.weather.unit = unit.value;
+        saveSettings();
+        renderWeather();
+      });
+      wrap.append(settingRow("Unidad", unit));
+
+      const cityInput = el("input", "todo-input slim");
+      cityInput.placeholder = "Buenos Aires";
+      const cityBtn = el("button", "chip", "Buscar");
+      cityBtn.type = "button";
+      const cityRow = el("div", "settings-row");
+      const cityControls = el("span", "inline-controls");
+      cityControls.append(cityInput, cityBtn);
+      cityRow.append(el("span", null, "Ciudad"), cityControls);
+      const geoResults = el("div", "geo-results");
+
+      const searchCity = async () => {
+        const url = geocodeUrl(cityInput.value);
+        if (!url) return;
+        geoResults.replaceChildren(el("p", "pending", "Buscando…"));
+        try {
+          const res = await fetchWithTimeout(url, 8000);
+          const places = parseGeocoding(await res.json());
+          if (!places.length) {
+            geoResults.replaceChildren(el("p", "pending", "Sin resultados"));
+            return;
+          }
+          geoResults.replaceChildren(...places.map((place) => {
+            const btn = el("button", "chip", [place.city, place.admin1, place.country].filter(Boolean).join(", "));
+            btn.type = "button";
+            btn.addEventListener("click", () => {
+              settings.location = applyLocation(settings.location, place);
+              store.remove("kiosco.geo");
+              saveSettings();
+              refreshWeather(true);
+              openSettings("weather");
+            });
+            return btn;
+          }));
+        } catch {
+          geoResults.replaceChildren(el("p", "pending", "Error de red"));
+        }
+      };
+      cityBtn.addEventListener("click", searchCity);
+      cityInput.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        searchCity();
+      });
+      wrap.append(cityRow, geoResults);
+
       const ip = el("select", "todo-input slim");
       for (const [value, text] of [["0", "No"], ["1", "Sí"]]) {
         const opt = document.createElement("option");
@@ -942,7 +1002,7 @@ function renderWeather() {
   const info = wmoInfo(weather.code, weather.isDay);
   weatherEl.replaceChildren(
     iconByName(info.icon),
-    el("span", "temp", formatTemp(weather.temp)),
+    el("span", "temp", formatTemp(weather.temp, settings.weather.unit)),
     el("small", null, weather.city ?? ""),
   );
   weatherEl.title = `${info.label} · ${timeAgo(weather.at, Date.now())}`;
