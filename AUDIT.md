@@ -85,3 +85,7 @@ con la API del validador W3C:
   roles/aria de tarjetas (10), `cols` del picker único (13).
 - **A23**: favicon propio + metas (14), tab Widgets con toggles y historial movido a vista `H`
   (`X` borra, `L` limpia, `H`/`Esc` cierra) (15), `mockup.html` borrado (16).
+- **A24**: título del clima actualizado en el tick (11), lluvia con DPR/throttle/pausa (12) y
+  optimizaciones: rail sin re-render dentro de la misma página, reloj solo al cambiar el minuto y
+  catálogo en fetch paralelo. Se descartó el search-por-query del catálogo: para un kiosco es peor
+  (más requests, no filtra offline) que la colección cacheada.

@@ -124,17 +124,13 @@ async function loadCatalog() {
   const cached = store.get(CATALOG_KEY);
   if (cached?.names?.length && Date.now() - cached.at < CATALOG_TTL) return cached.names;
 
-  const names = [];
-  for (const prefix of ICON_SETS) {
-    try {
-      const res = await fetch(`https://api.iconify.design/collection?prefix=${prefix}`);
-      const data = await res.json();
-      const list = Object.values(data.categories ?? {}).flat();
-      names.push(...[...(data.uncategorized ?? []), ...list].map((name) => `${prefix}:${name}`));
-    } catch {
-      /* sin red: queda el fallback */
-    }
-  }
+  const results = await Promise.allSettled(ICON_SETS.map(async (prefix) => {
+    const res = await fetch(`https://api.iconify.design/collection?prefix=${prefix}`);
+    const data = await res.json();
+    const list = Object.values(data.categories ?? {}).flat();
+    return [...(data.uncategorized ?? []), ...list].map((name) => `${prefix}:${name}`);
+  }));
+  const names = results.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
   const unique = [...new Set(names)];
   if (unique.length) store.set(CATALOG_KEY, { at: Date.now(), names: unique });
   return unique.length ? unique : KNOWN_ICONS;
@@ -1059,9 +1055,15 @@ document.addEventListener("keydown", (e) => {
 
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
     e.preventDefault();
-    focus = moveFocus(focus, shortcuts.length, e.key, settings.layout.columns);
-    page = pageFor(focus, perPage);
-    render();
+    const nextFocus = moveFocus(focus, shortcuts.length, e.key, settings.layout.columns);
+    const nextPage = pageFor(nextFocus, perPage);
+    focus = nextFocus;
+    if (nextPage === page) {
+      focusTile();
+    } else {
+      page = nextPage;
+      render();
+    }
     return;
   }
 
@@ -1339,46 +1341,61 @@ function startRain(container) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const color = getComputedStyle(document.documentElement)
     .getPropertyValue("--color-primary").trim() || "#00f0ff";
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const frameMs = 1000 / 30;
   let raf = 0;
+  let last = -Infinity;
   let drops = [];
 
   function size() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    canvas.width = Math.round(window.innerWidth * dpr);
+    canvas.height = Math.round(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drops = Array.from({ length: rainColumns(window.innerWidth) }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
       speed: 2 + Math.random() * 4,
       len: 8 + Math.random() * 18,
     }));
   }
 
-  function frame(schedule) {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = color;
-    ctx.globalAlpha = .35;
-    ctx.lineWidth = 1.5;
-    for (const d of drops) {
-      ctx.beginPath();
-      ctx.moveTo(d.x, d.y);
-      ctx.lineTo(d.x, d.y + d.len);
-      ctx.stroke();
-      d.y += d.speed;
-      if (d.y > canvas.height) {
-        d.y = -d.len;
-        d.x = Math.random() * canvas.width;
+  function draw(ts = 0) {
+    raf = 0;
+    if (ts - last >= frameMs) {
+      last = ts;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = .35;
+      ctx.lineWidth = 1.5;
+      for (const d of drops) {
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x, d.y + d.len);
+        ctx.stroke();
+        d.y += d.speed;
+        if (d.y > window.innerHeight) {
+          d.y = -d.len;
+          d.x = Math.random() * window.innerWidth;
+        }
       }
     }
-    if (schedule) raf = requestAnimationFrame(() => frame(true));
+    if (!reduce && !document.hidden) raf = requestAnimationFrame(draw);
+  }
+
+  function onVisibility() {
+    if (!document.hidden && !raf && !reduce) raf = requestAnimationFrame(draw);
   }
 
   size();
   window.addEventListener("resize", size);
-  frame(!reduce);
+  document.addEventListener("visibilitychange", onVisibility);
+  draw();
 
   return () => {
     cancelAnimationFrame(raf);
+    raf = 0;
     window.removeEventListener("resize", size);
+    document.removeEventListener("visibilitychange", onVisibility);
     canvas.remove();
   };
 }
@@ -1397,8 +1414,14 @@ function setBackdrop(effect) {
 
 function tick() {
   const now = new Date();
-  clock.textContent = formatTime(now);
-  dateEl.textContent = formatDate(now);
+  const time = formatTime(now);
+  if (clock.textContent !== time) {
+    clock.textContent = time;
+    dateEl.textContent = formatDate(now);
+    if (weather) {
+      weatherEl.title = `${wmoInfo(weather.code, weather.isDay).label} · ${timeAgo(weather.at, Date.now())}`;
+    }
+  }
 }
 
 tick();
