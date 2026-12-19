@@ -560,6 +560,7 @@ function openSettings(tab = "appearance") {
         tpl.value = "";
         renderEngines();
       });
+      form.append(label, tpl, add);
 
       const reset = el("button", "chip", "Restablecer motores");
       reset.type = "button";
