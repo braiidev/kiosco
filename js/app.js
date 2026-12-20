@@ -15,6 +15,8 @@ import { wmoInfo, parseWeather, isFresh, formatTemp, timeAgo, pickLocation, geoc
 import { normalizeEffect, rainColumns } from "./lib/backdrop.js";
 import { normalizeHistory, addEntry, removeEntry } from "./lib/history.js";
 import { ICON_CACHE_KEY, iconKey, svgDataUrl, cachePut } from "./lib/iconcache.js";
+import { migrateNotes, noteTitle, notePreview, addNote, updateNote, removeNote } from "./lib/notes.js";
+import { parseMarkdown, parseInline } from "./lib/markdown.js";
 
 const rail = document.querySelector("#rail");
 const dots = document.querySelector("#dots");
@@ -55,6 +57,64 @@ function el(tag, className, text) {
   if (className) node.className = className;
   if (text != null) node.textContent = text;
   return node;
+}
+
+function inlineNode(text) {
+  const frag = document.createDocumentFragment();
+  for (const token of parseInline(text)) {
+    if (token.type === "text") {
+      frag.append(document.createTextNode(token.text));
+      continue;
+    }
+    const node = document.createElement(token.type === "bold" ? "strong" : token.type === "italic" ? "em" : "code");
+    node.textContent = token.text;
+    frag.append(node);
+  }
+  return frag;
+}
+
+function markdownNode(text) {
+  const frag = document.createDocumentFragment();
+  for (const block of parseMarkdown(text)) {
+    if (block.type === "h") {
+      const h = el(block.level === 1 ? "h3" : block.level === 2 ? "h4" : "h5", `md-h${block.level}`);
+      h.append(inlineNode(block.text));
+      frag.append(h);
+    } else if (block.type === "p") {
+      const p = el("p", "md-p");
+      p.append(inlineNode(block.text));
+      frag.append(p);
+    } else if (block.type === "ul" || block.type === "ol") {
+      const list = el(block.type === "ul" ? "ul" : "ol", block.type === "ul" ? "md-ul" : "md-ol");
+      for (const item of block.items) {
+        const li = el("li");
+        if (typeof item === "object") {
+          if (item.checked != null) {
+            li.className = "md-check";
+            li.append(el("span", "md-box" + (item.checked ? " on" : ""), item.checked ? "✓" : "○"));
+          }
+          li.append(inlineNode(item.text));
+        } else {
+          li.append(inlineNode(item));
+        }
+        list.append(li);
+      }
+      frag.append(list);
+    } else if (block.type === "quote") {
+      const quote = el("blockquote", "md-quote");
+      quote.append(inlineNode(block.text));
+      frag.append(quote);
+    } else if (block.type === "code") {
+      const pre = el("pre", "md-code");
+      const code = document.createElement("code");
+      code.textContent = block.text;
+      pre.append(code);
+      frag.append(pre);
+    } else if (block.type === "hr") {
+      frag.append(el("hr", "md-hr"));
+    }
+  }
+  return frag;
 }
 
 const CATALOG_KEY = "kiosco.iconCatalog";
@@ -411,11 +471,208 @@ overlay.addEventListener("keydown", (e) => {
 
 const panels = {
   notes() {
-    const area = el("textarea", "field notes-area");
-    area.placeholder = "Escribí acá…";
-    area.value = store.get("kiosco.notes", "");
-    area.addEventListener("input", () => store.set("kiosco.notes", area.value));
-    return area;
+    const wrap = el("div", "notes-app");
+    const head = el("div", "notes-head");
+    const titleEl = el("span", "notes-title");
+    const body = el("div", "notes-body");
+    const foot = el("div", "notes-foot");
+    wrap.append(head, body, foot);
+
+    const raw = store.get("kiosco.notes");
+    let notes = migrateNotes(typeof raw === "string" ? raw : null, Array.isArray(raw) ? raw : null);
+    if (typeof raw === "string") store.set("kiosco.notes", notes);
+
+    let mode = "list"; // list | view | edit
+    let index = 0;
+    let activeId = notes[0]?.id ?? null;
+    let draft = null;
+    let confirmId = null;
+
+    const activeNote = () => notes.find((n) => n.id === activeId) ?? null;
+    const currentText = () => draft ?? activeNote()?.text ?? "";
+    const persist = () => store.set("kiosco.notes", notes);
+    const focusIfMounted = (node) => { if (node && wrap.isConnected) node.focus(); };
+    const hints = (text) => el("span", "notes-hint", text);
+
+    function newNote() {
+      const id = `n-${Date.now()}`;
+      notes = addNote(notes, "", id);
+      activeId = id;
+      index = 0;
+      draft = "";
+      mode = "edit";
+      paint();
+    }
+
+    function openView(i) {
+      const note = notes[i];
+      if (!note) return;
+      index = i;
+      activeId = note.id;
+      draft = null;
+      mode = "view";
+      paint();
+    }
+
+    function openEdit(i) {
+      if (i != null) {
+        const note = notes[i];
+        if (!note) return;
+        index = i;
+        activeId = note.id;
+      }
+      if (!activeNote()) return;
+      draft = draft ?? activeNote().text;
+      mode = "edit";
+      paint();
+    }
+
+    function saveDraft() {
+      if (!activeNote() || draft == null) return;
+      notes = updateNote(notes, activeId, draft);
+      persist();
+      draft = null;
+      mode = "view";
+      paint();
+    }
+
+    function undoDraft() {
+      draft = null;
+      paint();
+    }
+
+    function deleteNote(id) {
+      notes = removeNote(notes, id);
+      persist();
+      index = Math.min(index, Math.max(0, notes.length - 1));
+      activeId = notes[index]?.id ?? null;
+      confirmId = null;
+      paint();
+    }
+
+    function paint() {
+      const note = activeNote();
+      titleEl.textContent = mode === "list" ? `Notas (${notes.length})` : noteTitle(currentText());
+      body.replaceChildren();
+      foot.replaceChildren();
+
+      if (mode === "list") {
+        const list = el("div", "notes-list");
+        list.setAttribute("role", "listbox");
+        list.setAttribute("aria-label", "Notas");
+        if (!notes.length) list.append(el("p", "pending", "Sin notas · N para crear"));
+        notes.forEach((n, i) => {
+          const row = el("button", "notes-row");
+          row.type = "button";
+          row.setAttribute("role", "option");
+          row.setAttribute("aria-selected", String(i === index));
+          row.append(
+            el("span", "notes-row-title", noteTitle(n.text)),
+            el("span", "notes-row-preview", notePreview(n.text) || "—"),
+          );
+          if (confirmId === n.id) row.append(el("span", "notes-confirm", "¿Borrar? Enter sí · Esc no"));
+          row.addEventListener("focus", () => { index = i; });
+          row.addEventListener("click", () => openView(i));
+          list.append(row);
+        });
+        list.addEventListener("keydown", (e) => {
+          if (confirmId) {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              deleteNote(confirmId);
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              e.stopPropagation();
+              confirmId = null;
+              paint();
+            }
+            return;
+          }
+          if (e.key === "e" || e.key === "E") { e.preventDefault(); openEdit(index); }
+          if (e.key === "x" || e.key === "X") { e.preventDefault(); confirmId = notes[index]?.id ?? null; paint(); }
+        });
+        body.append(list);
+
+        const add = el("button", "btn btn--chip on", "Nueva nota");
+        add.type = "button";
+        add.addEventListener("click", newNote);
+        foot.append(add, hints("↑↓ mover · Enter abrir · E editar · X borrar · N nueva · Esc cerrar"));
+        focusIfMounted(list.querySelectorAll(".notes-row")[index] ?? add);
+        return;
+      }
+
+      if (!note) {
+        mode = "list";
+        paint();
+        return;
+      }
+
+      if (mode === "view") {
+        const article = el("article", "md");
+        article.dataset.arrows = "scroll";
+        article.tabIndex = -1;
+        article.append(markdownNode(currentText()));
+        body.append(article);
+        if (draft != null) {
+          const saveBtn = el("button", "btn btn--chip on", "Guardar cambios");
+          const undoBtn = el("button", "btn btn--chip", "Deshacer");
+          saveBtn.type = undoBtn.type = "button";
+          saveBtn.addEventListener("click", saveDraft);
+          undoBtn.addEventListener("click", undoDraft);
+          foot.append(saveBtn, undoBtn, hints("Ctrl+Enter guardar · Esc descartar"));
+        } else {
+          foot.append(hints("E editar · Esc volver"));
+        }
+        focusIfMounted(article);
+        return;
+      }
+
+      const area = el("textarea", "field notes-area");
+      area.placeholder = "Escribí en markdown…";
+      area.value = currentText();
+      area.addEventListener("input", () => {
+        draft = area.value;
+        titleEl.textContent = noteTitle(area.value);
+      });
+      area.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          mode = "view";
+          paint();
+        }
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          saveDraft();
+        }
+      });
+      body.append(area);
+      foot.append(hints("Esc ver · Ctrl+Enter guardar"));
+      focusIfMounted(area);
+      area.setSelectionRange?.(area.value.length, area.value.length);
+    }
+
+    wrap.addEventListener("keydown", (e) => {
+      if (mode === "list" && (e.key === "n" || e.key === "N")) {
+        e.preventDefault();
+        newNote();
+        return;
+      }
+      if (e.key === "Escape" && mode === "view") {
+        e.preventDefault();
+        e.stopPropagation();
+        draft = null;
+        mode = "list";
+        paint();
+        return;
+      }
+      if (mode !== "view") return;
+      if (e.key === "e" || e.key === "E") { e.preventDefault(); openEdit(); }
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && draft != null) { e.preventDefault(); saveDraft(); }
+    });
+
+    paint();
+    return wrap;
   },
   todo() {
     const wrap = el("div", "todo-app");
@@ -617,14 +874,16 @@ const panels = {
 
 const PANEL_HINTS = {
   weather: "Enter refrescar · Esc cerrar",
-  notes: "Esc salir del campo · Esc cerrar",
+  notes: "",
   todo: "Enter agregar · Esc cerrar",
 };
 
 function openPanel(item) {
   const build = panels[item.panel];
   const body = build ? build() : el("p", "pending", "En construcción…");
-  showOverlay(panel(item.label, body, PANEL_HINTS[item.panel] ?? "Esc cerrar"));
+  const box = panel(item.label, body, PANEL_HINTS[item.panel] ?? "Esc cerrar");
+  if (item.panel === "notes") box.classList.add("panel--notes");
+  showOverlay(box);
   overlay.querySelector("[data-autofocus]")?.focus();
 }
 
@@ -1362,6 +1621,7 @@ document.addEventListener("keydown", (e) => {
 
   if (!overlay.hidden) {
     if (ARROW_KEYS.includes(e.key) && !e.defaultPrevented) {
+      if (e.target.closest?.("[data-arrows='scroll']")) return;
       e.preventDefault();
       moveSpatial(overlay.firstElementChild, e.target, e.key);
     }

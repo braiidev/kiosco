@@ -106,7 +106,6 @@ try {
   await reset();
   await page.locator(".tile", { hasText: "Apps" }).click();
   await page.getByRole("button", { name: "Notas" }).click();
-  await page.keyboard.press("Escape"); // sale del textarea
   await page.keyboard.press("Escape"); // cierra el panel
   s = await active();
   check("Esc desde Notas vuelve a la carpeta", !s.overlayHidden && s.overlayTitle === "Apps", `overlay="${s.overlayTitle}" hidden=${s.overlayHidden}`);
@@ -148,7 +147,7 @@ try {
   await page.locator(".tile", { hasText: "Apps" }).click();
   await page.getByRole("button", { name: "Notas" }).click();
   s = await active();
-  check("Notas enfoca el textarea al abrir", s.tag === "TEXTAREA", `foco en ${s.tag}.${s.cls}`);
+  check("Notas enfoca un control al abrir", s.inOverlay, `foco en ${s.tag}.${s.cls}`);
 
   // H · Flechas dentro de Ajustes: nav vertical, contenido y vuelta.
   await reset();
@@ -486,6 +485,62 @@ try {
   check("offline: la app carga y abre Ajustes sin red", true);
   await pwaContext.setOffline(false);
   await pwaContext.close();
+
+  // W · A37 Notas v2: crear, ver md, editar, guardar/deshacer, borrar.
+  await reset();
+  await page.locator(".tile", { hasText: "Apps" }).click();
+  await page.getByRole("button", { name: "Notas" }).click();
+  await page.keyboard.press("n");
+  const noteArea = page.locator(".notes-app textarea");
+  await noteArea.fill("# Hola\n\n- [x] uno\n- dos\n\n**negrita** y `code`");
+  await page.keyboard.press("Escape"); // editar → ver
+  const md = await page.evaluate(() => ({
+    h1: document.querySelector(".md .md-h1")?.textContent,
+    checks: document.querySelectorAll(".md .md-check").length,
+    checked: Boolean(document.querySelector(".md .md-box.on")),
+    bold: document.querySelector(".md strong")?.textContent,
+    code: document.querySelector(".md code")?.textContent,
+    footer: [...document.querySelectorAll(".notes-foot button")].map((b) => b.textContent),
+  }));
+  check("Notas: Esc muestra el md renderizado", md.h1 === "Hola" && md.checks === 1 && md.checked && md.bold === "negrita" && md.code === "code", JSON.stringify(md));
+  check("Notas: la vista con cambios ofrece guardar/deshacer", md.footer.includes("Guardar cambios") && md.footer.includes("Deshacer"), md.footer.join(","));
+
+  await page.keyboard.press("Control+Enter"); // guardar
+  await page.keyboard.press("Escape"); // ver → lista
+  const noteRow = await page.evaluate(() => ({
+    title: document.querySelector(".notes-row-title")?.textContent,
+    preview: document.querySelector(".notes-row-preview")?.textContent,
+  }));
+  check("Notas: la lista muestra título (1ª línea) y preview", noteRow.title === "Hola" && noteRow.preview.includes("uno"), JSON.stringify(noteRow));
+
+  await page.keyboard.press("Enter"); // abrir
+  await page.keyboard.press("e"); // editar
+  await noteArea.fill("# Hola\n\n- [x] uno\n- dos\n\n**negrita** y `code`\n\nEDITADO");
+  await page.keyboard.press("Escape"); // ver con borrador
+  const dirty = await page.evaluate(() => ({
+    edited: [...document.querySelectorAll(".md p, .md li")].some((n) => n.textContent === "EDITADO"),
+    buttons: [...document.querySelectorAll(".notes-foot button")].map((b) => b.textContent),
+  }));
+  check("Notas: Esc en edición deja ver el borrador", dirty.edited && dirty.buttons.includes("Deshacer"), JSON.stringify(dirty));
+  await page.getByRole("button", { name: "Deshacer" }).click();
+  const undone = await page.evaluate(() => [...document.querySelectorAll(".md p, .md li")].some((n) => n.textContent === "EDITADO"));
+  check("Notas: Deshacer vuelve a lo guardado", !undone);
+
+  await page.keyboard.press("e");
+  await noteArea.fill("# Hola\n\n- [x] uno\n- dos\n\n**negrita** y `code`\n\nGUARDADO");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await page.keyboard.press("Escape"); // lista
+  await page.keyboard.press("Enter"); // reabrir
+  const reopened = await page.evaluate(() => [...document.querySelectorAll(".md p, .md li")].some((n) => n.textContent === "GUARDADO"));
+  check("Notas: Guardar persiste y se reabre", reopened);
+
+  await page.keyboard.press("Escape"); // ver → lista
+  await page.keyboard.press("x");
+  const confirmShown = await page.locator(".notes-confirm").count();
+  await page.keyboard.press("Enter");
+  const rowsLeft = await page.locator(".notes-row").count();
+  check("Notas: X pide confirmación y borra", confirmShown === 1 && rowsLeft === 0, `confirm=${confirmShown} rows=${rowsLeft}`);
 } finally {
   await browser?.close();
   server.kill();

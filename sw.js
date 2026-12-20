@@ -1,6 +1,6 @@
 // Service worker del kiosco: shell precacheado + runtime acotado.
 // Al cambiar archivos del shell, subir VERSION para invalidar el cache.
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL = `kiosco-shell-${VERSION}`;
 const RUNTIME = `kiosco-runtime-${VERSION}`;
 const RUNTIME_MAX = 80;
@@ -16,7 +16,9 @@ const SHELL_FILES = [
   "./js/lib/history.js",
   "./js/lib/iconcache.js",
   "./js/lib/icons.js",
+  "./js/lib/markdown.js",
   "./js/lib/nav.js",
+  "./js/lib/notes.js",
   "./js/lib/pager.js",
   "./js/lib/search.js",
   "./js/lib/settings.js",

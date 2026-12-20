@@ -161,3 +161,6 @@ con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
 - **A36**: PWA con manifest y service worker híbrido acotado (shell precacheado, navegación
   network-first, assets stale-while-revalidate, runtime de Iconify con tope de 80 y limpieza por
   versión); verificado en navegador real cortando la red y recargando.
+- **A37**: Notas v2 con múltiples notas, título derivado de la primera línea, parser/renderer de
+  mini-markdown seguro (sin `innerHTML`), flujo lista → ver → editar con guardar/deshacer y
+  migración del texto viejo.
