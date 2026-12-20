@@ -280,6 +280,32 @@ try {
   const todoAfterSupr = await page.locator(".todo-item").count();
   check("To-do: X y Supr borran la tarea", todoAfterX === 0 && todoAfterSupr === 0, `x=${todoAfterX} supr=${todoAfterSupr}`);
 
+  // L2 · A39 To-do v2: contadores, limpiar hechas y deshacer.
+  await reset();
+  await page.locator(".tile", { hasText: "Apps" }).click();
+  await page.getByRole("button", { name: "To-do" }).click();
+  const todoField = page.locator(".todo-app input.field");
+  await todoField.fill("uno");
+  await todoField.press("Enter");
+  await todoField.fill("dos");
+  await todoField.press("Enter");
+  await page.locator(".todo-item").first().focus();
+  await page.keyboard.press("Enter"); // marca la primera
+  const counters = await page.evaluate(() => ({
+    chips: [...document.querySelectorAll(".todo-filters button")].map((b) => b.textContent),
+    summary: document.querySelector(".todo-summary")?.textContent,
+    clear: !document.querySelector(".todo-head .btn--danger")?.hidden,
+  }));
+  check("To-do: contadores y limpiar hechas", counters.chips.join("|") === "Todas 2|Pendientes 1|Hechas 1" && counters.summary.includes("1 pendiente") && counters.clear, JSON.stringify(counters));
+
+  await page.getByRole("button", { name: /Limpiar hechas/ }).click();
+  const afterClear = await page.locator(".todo-item").count();
+  const undoShown = await page.evaluate(() => ![...document.querySelectorAll(".todo-head button")].find((b) => b.textContent === "Deshacer")?.hidden);
+  await page.locator(".todo-item").first().focus();
+  await page.keyboard.press("Control+z");
+  const afterUndo = await page.locator(".todo-item").count();
+  check("To-do: limpiar hechas y deshacer", afterClear === 1 && undoShown && afterUndo === 2, `clear=${afterClear} undoShown=${undoShown} undo=${afterUndo}`);
+
   // M · A29 Historial: listbox, × por fila y limpiar.
   await reset();
   await page.evaluate(() => localStorage.setItem("kiosco.history", JSON.stringify([

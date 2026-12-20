@@ -2,7 +2,7 @@ import { config } from "../config.js";
 import { pageCount, pageSlice } from "./lib/pager.js";
 import { formatTime, formatDate } from "./lib/format.js";
 import { createStore } from "./lib/store.js";
-import { normalizeTodo, addTodo, toggleTodo, removeTodo, updateTodo, filterTodo } from "./lib/todo.js";
+import { normalizeTodo, addTodo, toggleTodo, removeTodo, updateTodo, filterTodo, todoCounts, removeDone } from "./lib/todo.js";
 import { moveFocus, pageFor, nextCell, cycleIndex } from "./lib/nav.js";
 import { nearestInDirection } from "./lib/spatial.js";
 import { buildUrl, engineById, cycleEngine, normalizeEngines, addEngine, removeEngine, moveEngine, updateEngine, isValidTemplate } from "./lib/search.js";
@@ -710,10 +710,18 @@ const panels = {
     const list = el("ul", "todo-list");
     list.setAttribute("role", "listbox");
     list.setAttribute("aria-label", "Tareas");
+    const head = el("div", "todo-head");
+    const summary = el("span", "todo-summary");
+    const clearDone = el("button", "btn btn--chip btn--danger", "Limpiar hechas");
+    const undoBtn = el("button", "btn btn--chip", "Deshacer");
+    clearDone.type = undoBtn.type = "button";
+    head.append(summary, clearDone, undoBtn);
 
     let items = normalizeTodo(store.get("kiosco.todo", []));
     let filter = "all";
     let cursor = 0;
+    let lastAction = null;
+    const FILTER_LABELS = { all: "Todas", pending: "Pendientes", done: "Hechas" };
 
     const save = () => store.set("kiosco.todo", items);
     const newId = () => globalThis.crypto?.randomUUID?.() ?? String(Date.now());
@@ -721,9 +729,13 @@ const panels = {
 
     function renderList({ focus = false } = {}) {
       const shown = visible();
+      const counts = todoCounts(items);
       cursor = Math.min(cursor, Math.max(0, shown.length - 1));
       const frag = document.createDocumentFragment();
-      if (!shown.length) frag.append(el("li", "todo-empty pending", "Sin tareas"));
+      if (!shown.length) {
+        frag.append(el("li", "todo-empty pending",
+          filter === "pending" ? "Sin pendientes" : filter === "done" ? "Sin hechas" : "Sin tareas"));
+      }
 
       shown.forEach((it, i) => {
         const li = el("li", "todo-item" + (it.done ? " done" : ""));
@@ -749,7 +761,10 @@ const panels = {
           renderList({ focus: true });
         };
         box.addEventListener("click", () => apply(toggleTodo(items, it.id)));
-        del.addEventListener("click", () => apply(removeTodo(items, it.id)));
+        del.addEventListener("click", () => {
+          lastAction = items;
+          apply(removeTodo(items, it.id));
+        });
 
         li.addEventListener("focus", () => { cursor = i; });
         li.addEventListener("keydown", (e) => {
@@ -771,6 +786,7 @@ const panels = {
             });
           } else if (e.key === "Delete" || e.key === "Backspace" || e.key === "x" || e.key === "X") {
             e.preventDefault();
+            lastAction = items;
             apply(removeTodo(items, it.id));
           }
         });
@@ -780,21 +796,51 @@ const panels = {
       });
 
       list.replaceChildren(frag);
+      summary.textContent = counts.pending
+        ? `${counts.pending} pendiente${counts.pending === 1 ? "" : "s"}`
+        : "Todo listo";
+      clearDone.hidden = counts.done === 0;
+      undoBtn.hidden = !lastAction;
+      for (const chip of filters.children) {
+        chip.textContent = `${FILTER_LABELS[chip.dataset.filter]} ${counts[chip.dataset.filter]}`;
+        chip.classList.toggle("on", chip.dataset.filter === filter);
+      }
       if (focus) list.querySelector(".todo-item[tabindex='0']")?.focus();
     }
 
-    for (const [id, label] of [["all", "Todas"], ["pending", "Pendientes"], ["done", "Hechas"]]) {
-      const chip = el("button", "btn btn--chip" + (id === filter ? " on" : ""), label);
+    for (const id of ["all", "pending", "done"]) {
+      const chip = el("button", "btn btn--chip");
       chip.type = "button";
       chip.dataset.filter = id;
       chip.addEventListener("click", () => {
         filter = id;
         cursor = 0;
-        for (const c of filters.children) c.classList.toggle("on", c.dataset.filter === filter);
         renderList();
       });
       filters.append(chip);
     }
+
+    function undo() {
+      if (!lastAction) return;
+      items = lastAction;
+      lastAction = null;
+      save();
+      renderList();
+    }
+
+    clearDone.addEventListener("click", () => {
+      lastAction = items;
+      items = removeDone(items);
+      save();
+      renderList();
+    });
+    undoBtn.addEventListener("click", undo);
+    wrap.addEventListener("keydown", (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
+      if (e.target.matches("input, textarea")) return;
+      e.preventDefault();
+      undo();
+    });
 
     input.addEventListener("keydown", (e) => {
       if (e.key !== "Enter") return;
@@ -806,7 +852,7 @@ const panels = {
     });
 
     renderList();
-    wrap.append(filters, input, list);
+    wrap.append(head, filters, input, list);
     return wrap;
   },
   weather() {

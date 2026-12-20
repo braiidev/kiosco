@@ -166,3 +166,5 @@ con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
   migración del texto viejo.
 - **A38**: helper de formato en el editor de Notas: `<details>` nativo con la sintaxis md soportada
   (sin estado JS extra).
+- **A39**: To-do con contadores por filtro, limpiar hechas, deshacer (`Ctrl+Z` o botón) y empty
+  states por filtro.

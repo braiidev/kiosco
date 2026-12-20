@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  normalizeTodo, addTodo, toggleTodo, removeTodo, updateTodo, filterTodo,
+  normalizeTodo, addTodo, toggleTodo, removeTodo, updateTodo, filterTodo, todoCounts, removeDone,
 } from "../js/lib/todo.js";
 
 test("normalizeTodo sanea datos de storage", () => {
@@ -77,4 +77,15 @@ test("filterTodo filtra all/pending/done", () => {
   assert.deepEqual(filterTodo(list, "pending"), [list[0]]);
   assert.deepEqual(filterTodo(list, "done"), [list[1]]);
   assert.equal(filterTodo(list, "otro").length, 2);
+});
+
+test("todoCounts y removeDone no mutan", () => {
+  const list = [
+    { id: "1", text: "a", done: false },
+    { id: "2", text: "b", done: true },
+    { id: "3", text: "c", done: true },
+  ];
+  assert.deepEqual(todoCounts(list), { all: 3, pending: 1, done: 2 });
+  assert.deepEqual(removeDone(list), [list[0]]);
+  assert.equal(list.length, 3);
 });

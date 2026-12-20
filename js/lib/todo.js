@@ -36,3 +36,12 @@ export function filterTodo(list, filter = "all") {
   if (filter === "done") return list.filter((it) => it.done);
   return list;
 }
+
+export function todoCounts(list) {
+  const done = list.filter((it) => it.done).length;
+  return { all: list.length, pending: list.length - done, done };
+}
+
+export function removeDone(list) {
+  return list.filter((it) => !it.done);
+}
