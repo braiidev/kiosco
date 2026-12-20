@@ -73,6 +73,32 @@ function inlineNode(text) {
   return frag;
 }
 
+const MD_HELP = [
+  ["# Título", "Título grande (## y ### más chicos)"],
+  ["**texto**", "Negrita"],
+  ["*texto*", "Itálica"],
+  ["`texto`", "Código inline"],
+  ["- item", "Lista"],
+  ["1. item", "Lista numerada"],
+  ["- [ ] / - [x]", "Pendiente / hecho"],
+  ["> texto", "Cita"],
+  ["```", "Bloque de código"],
+  ["---", "Separador"],
+];
+
+function markdownHelp() {
+  const box = el("details", "md-help");
+  box.append(el("summary", null, "Formato markdown"));
+  for (const [syntax, desc] of MD_HELP) {
+    const row = el("div", "md-help-row");
+    const code = document.createElement("code");
+    code.textContent = syntax;
+    row.append(code, el("span", null, desc));
+    box.append(row);
+  }
+  return box;
+}
+
 function markdownNode(text) {
   const frag = document.createDocumentFragment();
   for (const block of parseMarkdown(text)) {
@@ -646,7 +672,7 @@ const panels = {
           saveDraft();
         }
       });
-      body.append(area);
+      body.append(area, markdownHelp());
       foot.append(hints("Esc ver · Ctrl+Enter guardar"));
       focusIfMounted(area);
       area.setSelectionRange?.(area.value.length, area.value.length);

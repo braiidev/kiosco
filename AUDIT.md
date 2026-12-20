@@ -164,3 +164,5 @@ con Playwright (`tests/ux.mjs`, `npm run ux`). Numeración propia de esta ronda.
 - **A37**: Notas v2 con múltiples notas, título derivado de la primera línea, parser/renderer de
   mini-markdown seguro (sin `innerHTML`), flujo lista → ver → editar con guardar/deshacer y
   migración del texto viejo.
+- **A38**: helper de formato en el editor de Notas: `<details>` nativo con la sintaxis md soportada
+  (sin estado JS extra).

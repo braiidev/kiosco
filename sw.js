@@ -1,6 +1,6 @@
 // Service worker del kiosco: shell precacheado + runtime acotado.
 // Al cambiar archivos del shell, subir VERSION para invalidar el cache.
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL = `kiosco-shell-${VERSION}`;
 const RUNTIME = `kiosco-runtime-${VERSION}`;
 const RUNTIME_MAX = 80;

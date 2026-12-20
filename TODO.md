@@ -117,6 +117,7 @@ Estilo: tokens en `css/styles.css` + muestrario en `styleguide.html`.
 | ✅ A35 | Modo lite por URL | `?lite=1` apaga fondo, glass, animaciones y glows | `bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: STYLE PASS · SMOKE PASS · UX PASS |
 | ✅ A36 | PWA + service worker | manifest, shell precacheado, HTML network-first, runtime de iconos acotado, offline verificado | `bash tests/smoke.sh && bash tests/style.sh && npm run ux` | PASS: SMOKE PASS · STYLE PASS · UX PASS |
 | ✅ A37 | Notas v2 + mini-md | notas múltiples, list/view/edit, md seguro, guardar/deshacer, migración | `node --test tests/notes.test.mjs tests/markdown.test.mjs && bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: 11/11 · STYLE PASS · SMOKE PASS · UX PASS |
+| ✅ A38 | Notas: helper de formato | cheatsheet md dentro del editor (details nativo) | `bash tests/style.sh && bash tests/smoke.sh && npm run ux` | PASS: STYLE PASS · SMOKE PASS · UX PASS |
 
 Regla: sin PASS no hay commit ni átomo siguiente.
 
@@ -172,3 +173,4 @@ Regla: sin PASS no hay commit ni átomo siguiente.
 - OC-35 — Modo lite por URL (`?lite=1`): fondo animado, glass, animaciones y glows apagados para diagnosticar rendimiento en el kiosco — +1 átomo (A35) — aprobado: sí.
 - OC-36 — PWA: manifest + service worker híbrido acotado (shell precacheado, navegación network-first, assets stale-while-revalidate, runtime de Iconify con tope) y registro en app.js — +1 átomo (A36) — aprobado: sí.
 - OC-37 — Notas v2: múltiples notas (título = primera línea), mini-markdown propio, flujo lista/ver/editar con guardar/deshacer y migración del textarea único — +1 átomo (A37) — aprobado: sí.
+- OC-38 — Notas: helper de formato markdown en el editor (cheatsheet con `<details>` nativo) — +1 átomo (A38) — aprobado: sí.

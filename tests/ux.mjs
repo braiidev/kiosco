@@ -491,6 +491,10 @@ try {
   await page.locator(".tile", { hasText: "Apps" }).click();
   await page.getByRole("button", { name: "Notas" }).click();
   await page.keyboard.press("n");
+  const helpRows = await page.locator(".md-help .md-help-row").count();
+  await page.locator(".md-help summary").click();
+  const helpOpen = await page.locator(".md-help").evaluate((n) => n.open);
+  check("Notas: el editor trae ayuda de formato", helpRows === 10 && helpOpen, `rows=${helpRows} open=${helpOpen}`);
   const noteArea = page.locator(".notes-app textarea");
   await noteArea.fill("# Hola\n\n- [x] uno\n- dos\n\n**negrita** y `code`");
   await page.keyboard.press("Escape"); // editar → ver
